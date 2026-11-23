@@ -5,7 +5,7 @@
  * - Real interactive terminal (history, Tab autocomplete, working chrome, 14+ commands)
  * - Ctrl+K Command Palette
  * - Hosted Print-to-PDF Resume with skill-chip role filtering
- * - Live Gadgets: Procedural Geometric Array Toy, Foundry Weight/Yield Calc, Token Inspector
+ * - Live Gadgets: Procedural Geometric Array Toy, Dice & Probability Sandbox, Theme Lab
  * - Keyboard-navigable Maker Lab Lightbox
  */
 
@@ -412,7 +412,6 @@ function portfolioApp() {
         this.pushTerm("  lab             open Blender, 3D Print & Game Dev gallery", "dim");
         this.pushTerm("  neofetch        system & stack specs", "dim");
         this.pushTerm("  roll [NdM]      roll tabletop dice (e.g., roll 2d20)", "dim");
-        this.pushTerm("  pour            foundry easter egg", "dim");
         this.pushTerm("  clear           clear terminal log", "dim");
         return;
       }
@@ -505,13 +504,6 @@ function portfolioApp() {
         this.pushTerm("Rolled " + count + "d" + sides + ": [" + rolls.join(", ") + "] = " + sum + (count === 1 && sides === 20 && sum === 20 ? " (NAT 20!)" : ""), "ok");
         return;
       }
-      if (cmd === "pour") {
-        this.pushTerm("  [FURNACE #2] Tapping ductile iron @ 2,650 F...", "warn");
-        this.pushTerm("      \\   /", "warn");
-        this.pushTerm("       \\_/  =====>  [ GREEN SAND MOLD ]", "warn");
-        this.pushTerm("  Pour complete. Yield 52%. Zero slag inclusions.", "ok");
-        return;
-      }
       this.pushTerm("Unknown command: '" + cmd + "'. Type 'help' to see available commands.", "warn");
     },
 
@@ -530,7 +522,7 @@ function portfolioApp() {
       this.termInput = this.termHistory[this.termHistIdx];
     },
     tabComplete() {
-      var cmds = ["help", "whoami", "resume", "work", "skills", "theme", "layout", "sigil", "lab", "contact", "neofetch", "roll", "pour", "clear"];
+      var cmds = ["help", "whoami", "resume", "work", "skills", "theme", "layout", "sigil", "lab", "contact", "neofetch", "roll", "clear"];
       var v = this.termInput.trim().toLowerCase();
       if (!v) return;
       var hit = cmds.find((c) => c.indexOf(v) === 0);

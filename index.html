@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css" />
-  <script src="./js/sigil-toy.js"></script>
-  <script src="./js/app.js"></script>
+  <link rel="stylesheet" href="./css/styles.css?v=3" />
+  <script src="./js/sigil-toy.js?v=3"></script>
+  <script src="./js/app.js?v=3"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body x-data="portfolioApp()" x-init="init()">
@@ -140,7 +140,7 @@
 
             <!-- Live Mini Sigil Array Preview Card -->
             <div class="panel" style="display:flex; align-items:center; gap:1rem;">
-              <div style="width:94px; height:94px; flex-shrink:0; background:var(--bg-code); border:1px solid var(--border-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; padding:6px;" x-html="sigilMiniSvg"></div>
+              <div class="mini-sigil-box" x-html="sigilMiniSvg || sigilSvg"></div>
               <div style="flex:1;">
                 <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
                 <p style="font-size:0.86rem; margin-bottom:0.6rem;">Procedural SVG geometric array generator right on the page. Randomize here or open the full Gadgets workbench.</p>
@@ -197,7 +197,7 @@
 
             <!-- Live Mini Sigil Array Preview Card -->
             <div class="panel" style="display:flex; align-items:center; gap:1rem; padding:0.95rem 1.1rem;">
-              <div style="width:92px; height:92px; flex-shrink:0; background:var(--bg-code); border:1px solid var(--border-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; padding:5px;" x-html="sigilMiniSvg"></div>
+              <div class="mini-sigil-box" x-html="sigilMiniSvg || sigilSvg"></div>
               <div style="flex:1;">
                 <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
                 <p style="font-size:0.84rem; margin-bottom:0.55rem;">Deterministic SVG geometric array generator right on the page.</p>
@@ -570,7 +570,7 @@
           class="term-input"
           type="text"
           x-model="termInput"
-          placeholder="try: help, whoami, resume --print, sigil 777, pour, roll 2d20..."
+          placeholder="try: help, whoami, resume --print, sigil 777, roll 2d20..."
           @keydown.up.prevent="histUp()"
           @keydown.down.prevent="histDown()"
           @keydown.tab.prevent="tabComplete()"
@@ -581,7 +581,7 @@
       <div class="term-quick">
         <button type="button" @click="runCmd('help')">help</button>
         <button type="button" @click="runCmd('neofetch')">neofetch</button>
-        <button type="button" @click="runCmd('pour')">pour</button>
+        <button type="button" @click="runCmd('theme carbon')">theme carbon</button>
         <button type="button" @click="runCmd('roll 2d20')">roll 2d20</button>
         <button type="button" @click="runCmd('sigil')">sigil</button>
         <button type="button" @click="runCmd('theme foundry')">theme foundry</button>
