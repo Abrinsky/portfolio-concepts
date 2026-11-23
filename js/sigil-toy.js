@@ -48,14 +48,14 @@ window.SigilToy = (function () {
     var parts = [];
 
     // Outer frame rings
-    parts.push('<circle cx="130" cy="130" r="112" stroke="' + stroke + '" stroke-width="2.2" fill="none" />');
-    parts.push('<circle cx="130" cy="130" r="105" stroke="' + stroke + '" stroke-width="0.9" fill="none" opacity="0.7" />');
+    parts.push('<circle cx="130" cy="130" r="112" stroke="' + stroke + '" stroke-width="2.6" fill="none" />');
+    parts.push('<circle cx="130" cy="130" r="105" stroke="' + stroke + '" stroke-width="1.2" fill="none" opacity="0.85" />');
 
     // Segmented inscription / gate track
     if (opts.ringBand !== false) {
       var dash = (12 + Math.floor(rng() * 14)) + " " + (5 + Math.floor(rng() * 8));
-      parts.push('<circle cx="130" cy="130" r="94" stroke="' + secondary + '" stroke-width="1.2" stroke-dasharray="' + dash + '" fill="none" />');
-      parts.push('<circle cx="130" cy="130" r="83" stroke="' + stroke + '" stroke-width="1.4" fill="none" />');
+      parts.push('<circle cx="130" cy="130" r="94" stroke="' + secondary + '" stroke-width="1.5" stroke-dasharray="' + dash + '" fill="none" />');
+      parts.push('<circle cx="130" cy="130" r="83" stroke="' + stroke + '" stroke-width="1.7" fill="none" />');
 
       // Radial tick notches in band
       var ticks = sym * 4;
@@ -63,15 +63,15 @@ window.SigilToy = (function () {
         var a = (360 / ticks) * t;
         var p1 = pt(cx, cy, 85, a);
         var p2 = pt(cx, cy, t % 4 === 0 ? 103 : 91, a);
-        parts.push('<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="' + (t % 4 === 0 ? "1.5" : "0.7") + '" opacity="0.85" />');
+        parts.push('<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="' + (t % 4 === 0 ? "1.8" : "1.0") + '" opacity="0.92" />');
       }
     }
 
     // Inscribed polygon & star bracing
     var rot1 = rng() > 0.5 ? 0 : 180 / sym;
-    parts.push('<polygon points="' + polyPoints(cx, cy, 82, sym, rot1) + '" stroke="' + stroke + '" stroke-width="1.6" fill="none" />');
+    parts.push('<polygon points="' + polyPoints(cx, cy, 82, sym, rot1) + '" stroke="' + stroke + '" stroke-width="2.0" fill="none" />');
     if (opts.innerLattice !== false) {
-      parts.push('<polygon points="' + polyPoints(cx, cy, 82, sym, rot1 + 180 / sym) + '" stroke="' + secondary + '" stroke-width="1.1" fill="none" opacity="0.85" />');
+      parts.push('<polygon points="' + polyPoints(cx, cy, 82, sym, rot1 + 180 / sym) + '" stroke="' + secondary + '" stroke-width="1.4" fill="none" opacity="0.92" />');
       // Chord bracing
       var step = sym >= 6 ? 2 : 1;
       for (var i = 0; i < sym; i++) {
@@ -79,32 +79,32 @@ window.SigilToy = (function () {
         var a2 = rot1 + (360 / sym) * ((i + step) % sym);
         var pa = pt(cx, cy, 54, a1);
         var pb = pt(cx, cy, 54, a2);
-        parts.push('<line x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="0.9" opacity="0.7" />');
+        parts.push('<line x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="1.2" opacity="0.85" />');
       }
     }
 
     // Focus center slot (hollow nexus vs emblem core)
     var innerR = 30 + Math.floor(rng() * 14);
-    parts.push('<circle cx="130" cy="130" r="' + innerR + '" stroke="' + stroke + '" stroke-width="1.8" fill="none" />');
+    parts.push('<circle cx="130" cy="130" r="' + innerR + '" stroke="' + stroke + '" stroke-width="2.1" fill="none" />');
     if (rng() > 0.35) {
-      parts.push('<polygon points="' + polyPoints(cx, cy, innerR - 7, Math.max(3, sym % 2 === 0 ? sym / 2 : sym), rot1) + '" stroke="' + secondary + '" stroke-width="1.2" fill="none" />');
+      parts.push('<polygon points="' + polyPoints(cx, cy, innerR - 7, Math.max(3, sym % 2 === 0 ? sym / 2 : sym), rot1) + '" stroke="' + secondary + '" stroke-width="1.5" fill="none" />');
     }
-    parts.push('<circle cx="130" cy="130" r="4.5" fill="' + stroke + '" />');
+    parts.push('<circle cx="130" cy="130" r="5" fill="' + stroke + '" />');
 
     // Satellite nodes & directional output spear
     if (opts.nodes !== false) {
       for (var k = 0; k < sym; k++) {
         var ang = rot1 + (360 / sym) * k;
         var sp = pt(cx, cy, 82, ang);
-        parts.push('<circle cx="' + sp[0].toFixed(1) + '" cy="' + sp[1].toFixed(1) + '" r="6" fill="' + (opts.mode === "ink" ? "#ffffff" : "#0b0d10") + '" stroke="' + stroke + '" stroke-width="1.4" />');
+        parts.push('<circle cx="' + sp[0].toFixed(1) + '" cy="' + sp[1].toFixed(1) + '" r="6.2" fill="' + (opts.mode === "ink" ? "#ffffff" : "#0d121a") + '" stroke="' + stroke + '" stroke-width="1.7" />');
         if (k % 2 === 0) {
-          parts.push('<circle cx="' + sp[0].toFixed(1) + '" cy="' + sp[1].toFixed(1) + '" r="2.2" fill="' + stroke + '" />');
+          parts.push('<circle cx="' + sp[0].toFixed(1) + '" cy="' + sp[1].toFixed(1) + '" r="2.5" fill="' + stroke + '" />');
         }
       }
       // Output directional throw-line
       var head = pt(cx, cy, 122, 0);
       var base = pt(cx, cy, innerR, 0);
-      parts.push('<line x1="' + base[0].toFixed(1) + '" y1="' + base[1].toFixed(1) + '" x2="' + head[0].toFixed(1) + '" y2="' + head[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="1.5" />');
+      parts.push('<line x1="' + base[0].toFixed(1) + '" y1="' + base[1].toFixed(1) + '" x2="' + head[0].toFixed(1) + '" y2="' + head[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="1.8" />');
       parts.push('<polygon points="130,3 125,13 135,13" fill="' + stroke + '" />');
     }
 

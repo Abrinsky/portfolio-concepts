@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=3" />
-  <script src="./js/sigil-toy.js?v=3"></script>
-  <script src="./js/app.js?v=3"></script>
+  <link rel="stylesheet" href="./css/styles.css?v=4" />
+  <script src="./js/sigil-toy.js?v=4"></script>
+  <script src="./js/app.js?v=4"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body x-data="portfolioApp()" x-init="init()">
@@ -95,16 +95,18 @@
     <section class="section" x-show="section === 'overview'" x-cloak>
       <!-- HERO: Switches cleanly between Workbench Layout and Terminal-Hero Layout -->
       <div class="hero-grid" style="margin-bottom:2rem;">
-        <div class="panel">
-          <div class="eyebrow">~/overview · systems · engineering · maker</div>
-          <h1>Practical software &amp; ops systems <span class="accent-text">that actually ship.</span></h1>
-          <p x-text="data ? data.profile.summary : 'Loading profile...'"></p>
+        <div class="panel hero-left-panel">
+          <div>
+            <div class="eyebrow">~/overview · systems · engineering · maker</div>
+            <h1>Practical software &amp; ops systems <span class="accent-text">that actually ship.</span></h1>
+            <p x-text="data ? data.profile.summary : 'Loading profile...'"></p>
 
-          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1.2rem;">
-            <span class="pill">C# / Go / GDScript</span>
-            <span class="pill">ISO 9001:2015 QMS</span>
-            <span class="pill">Multi-Agent Orchestration</span>
-            <span class="pill">Godot · Blender · 3D Print</span>
+            <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1.2rem;">
+              <span class="pill">C# / Go / GDScript</span>
+              <span class="pill">ISO 9001:2015 QMS</span>
+              <span class="pill">Multi-Agent Orchestration</span>
+              <span class="pill">Godot · Blender · 3D Print</span>
+            </div>
           </div>
 
           <div class="btn-row">
@@ -116,7 +118,7 @@
 
         <!-- RIGHT SIDE OF HERO: Workbench Cards OR Live Interactive Terminal -->
         <template x-if="layout === 'workbench'">
-          <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="hero-stack">
             <div class="panel">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
                 <span class="eyebrow" style="margin:0;">Current Snapshot</span>
@@ -139,11 +141,16 @@
             </div>
 
             <!-- Live Mini Sigil Array Preview Card -->
-            <div class="panel" style="display:flex; align-items:center; gap:1rem;">
+            <div class="panel hero-gadget-card">
               <div class="mini-sigil-box" x-html="sigilMiniSvg || sigilSvg"></div>
               <div style="flex:1;">
-                <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
-                <p style="font-size:0.86rem; margin-bottom:0.6rem;">Procedural SVG geometric array generator right on the page. Randomize here or open the full Gadgets workbench.</p>
+                <div class="eyebrow" style="margin-bottom:0.25rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
+                <p style="font-size:0.86rem; margin-bottom:0.65rem;">Procedural SVG geometric array generator right on the page. Switch symmetry or randomize here, or open the full Gadgets workbench.</p>
+                <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.75rem;" role="group" aria-label="Array symmetry">
+                  <template x-for="sym in [3, 5, 6, 8]" :key="sym">
+                    <button type="button" class="pill clickable" :class="{ active: sigilSym === sym }" @click="sigilSym = sym" x-text="sym + '-fold'"></button>
+                  </template>
+                </div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-secondary btn-sm" @click="randomSigil()">New Seed</button>
                   <button type="button" class="btn btn-primary btn-sm" @click="go('gadgets')">Open Gadgets &rarr;</button>
@@ -154,7 +161,7 @@
         </template>
 
         <template x-if="layout === 'console'">
-          <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="hero-stack">
             <div class="terminal" :class="{ expanded: termExpanded }">
               <div class="term-bar">
                 <span>abe@workbench: ~ (interactive shell)</span>
@@ -197,7 +204,7 @@
 
             <!-- Live Mini Sigil Array Preview Card -->
             <div class="panel" style="display:flex; align-items:center; gap:1rem; padding:0.95rem 1.1rem;">
-              <div class="mini-sigil-box" x-html="sigilMiniSvg || sigilSvg"></div>
+              <div class="mini-sigil-box is-compact" x-html="sigilMiniSvg || sigilSvg"></div>
               <div style="flex:1;">
                 <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
                 <p style="font-size:0.84rem; margin-bottom:0.55rem;">Deterministic SVG geometric array generator right on the page.</p>

@@ -244,7 +244,7 @@ function portfolioApp() {
       });
     },
     get sigilMiniSvg() {
-      return this.sigilSvg.replace('width="220" height="220"', 'width="82" height="82"');
+      return this.sigilSvg.replace('width="220" height="220"', 'width="124" height="124"');
     },
     randomSigil() {
       this.sigilSeed = String(Math.floor(100 + Math.random() * 9899));
