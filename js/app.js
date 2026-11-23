@@ -11,7 +11,7 @@
 
 function portfolioApp() {
   var THEME_KEY = "abe_concept_theme_v1";
-  var LAYOUT_KEY = "abe_concept_layout_v1";
+  var LAYOUT_KEY = "abe_concept_layout_v2";
 
   var themes = [
     { id: "carbon", label: "Carbon (Default)", group: "dark", swatch: "#34d399" },
@@ -37,7 +37,7 @@ function portfolioApp() {
 
   var themeIds = themes.map(function (t) { return t.id; });
   var initTheme = initialParam("theme", THEME_KEY, themeIds, "carbon");
-  var initLayout = initialParam("layout", LAYOUT_KEY, ["workbench", "console"], "workbench");
+  var initLayout = initialParam("layout", LAYOUT_KEY, ["workbench", "console"], "console");
 
   return {
     data: null,
@@ -80,12 +80,13 @@ function portfolioApp() {
     sigilLattice: true,
     sigilNodes: true,
 
-    // Foundry Weight & Yield Mini-Calc
-    alloy: "ductile",
-    calcL: 8,
-    calcW: 6,
-    calcH: 2.5,
-    calcYield: 52,
+    // Dice & Probability Sandbox (Gadget 02)
+    diceCount: 2,
+    diceSides: 6,
+    diceMod: 0,
+    diceMode: "normal",
+    lastRoll: { total: 7, rolls: [3, 4], dropped: null, label: "2d6" },
+    rollLog: [],
 
     // Maker Lab & Lightbox
     labTab: "art",
@@ -242,6 +243,9 @@ function portfolioApp() {
         nodes: this.sigilNodes
       });
     },
+    get sigilMiniSvg() {
+      return this.sigilSvg.replace('width="220" height="220"', 'width="82" height="82"');
+    },
     randomSigil() {
       this.sigilSeed = String(Math.floor(100 + Math.random() * 9899));
       var syms = [3, 4, 5, 6, 8];
@@ -257,22 +261,81 @@ function portfolioApp() {
       this.notify("Downloaded array-seed-" + this.sigilSeed + ".svg");
     },
 
-    // Foundry Casting Weight & Yield Calculator
-    get foundryCalc() {
-      var densities = { ductile: 0.256, gray: 0.26, steel: 0.284, aluminum: 0.098 };
-      var d = densities[this.alloy] || 0.26;
-      var vol = Math.max(0, Number(this.calcL) || 0) * Math.max(0, Number(this.calcW) || 0) * Math.max(0, Number(this.calcH) || 0);
-      var castLb = vol * d;
-      var y = Math.max(20, Math.min(95, Number(this.calcYield) || 50)) / 100;
-      var pouredLb = castLb / y;
-      var gatingLb = Math.max(0, pouredLb - castLb);
+    // Tabletop Dice & Probability Sandbox
+    get diceStats() {
+      var n = Math.max(1, Math.min(10, parseInt(this.diceCount, 10) || 1));
+      var s = Math.max(2, Math.min(100, parseInt(this.diceSides, 10) || 6));
+      var mod = parseInt(this.diceMod, 10) || 0;
+      var minV = n + mod;
+      var maxV = n * s + mod;
+      var avgV = n * ((s + 1) / 2) + mod;
+      // Exact distribution for up to 4 dice (sampled for larger pools)
+      var counts = {};
+      if (n <= 4 && s <= 20) {
+        var dist = { 0: 1 };
+        for (var d = 0; d < n; d++) {
+          var next = {};
+          Object.keys(dist).forEach((k) => {
+            var kv = parseInt(k, 10);
+            for (var f = 1; f <= s; f++) {
+              next[kv + f] = (next[kv + f] || 0) + dist[k];
+            }
+          });
+          dist = next;
+        }
+        var totalComb = Math.pow(s, n);
+        Object.keys(dist).forEach((k) => {
+          counts[parseInt(k, 10) + mod] = dist[k] / totalComb;
+        });
+      } else {
+        var buckets = 12;
+        var span = Math.max(1, maxV - minV);
+        for (var b = 0; b <= buckets; b++) {
+          var x = minV + (span * b) / buckets;
+          var z = (x - avgV) / Math.max(1, Math.sqrt(n * ((s * s - 1) / 12)));
+          counts[Math.round(x)] = Math.exp(-0.5 * z * z);
+        }
+      }
+      var keys = Object.keys(counts).map((k) => parseInt(k, 10)).sort((a, b) => a - b);
+      var peak = Math.max.apply(null, keys.map((k) => counts[k])) || 1;
+      var bars = keys.map((k) => ({
+        val: k,
+        pct: Math.round((counts[k] / peak) * 100),
+        isHit: this.lastRoll && this.lastRoll.total === k
+      }));
       return {
-        volume: vol.toFixed(1),
-        castLb: castLb.toFixed(2),
-        pouredLb: pouredLb.toFixed(2),
-        gatingLb: gatingLb.toFixed(2),
-        density: d
+        min: minV,
+        max: maxV,
+        avg: avgV.toFixed(1),
+        bars: bars.slice(0, 28)
       };
+    },
+    rollDiceGadget() {
+      var n = Math.max(1, Math.min(10, parseInt(this.diceCount, 10) || 1));
+      var s = Math.max(2, Math.min(100, parseInt(this.diceSides, 10) || 6));
+      var mod = parseInt(this.diceMod, 10) || 0;
+      var rolls = [];
+      var dropped = null;
+      var sum = 0;
+      if (n === 1 && (this.diceMode === "adv" || this.diceMode === "dis")) {
+        var r1 = 1 + Math.floor(Math.random() * s);
+        var r2 = 1 + Math.floor(Math.random() * s);
+        var kept = this.diceMode === "adv" ? Math.max(r1, r2) : Math.min(r1, r2);
+        dropped = this.diceMode === "adv" ? Math.min(r1, r2) : Math.max(r1, r2);
+        rolls = [kept];
+        sum = kept;
+      } else {
+        for (var i = 0; i < n; i++) {
+          var v = 1 + Math.floor(Math.random() * s);
+          rolls.push(v);
+          sum += v;
+        }
+      }
+      var total = sum + mod;
+      var label = n + "d" + s + (mod > 0 ? "+" + mod : mod < 0 ? String(mod) : "") + (n === 1 && this.diceMode !== "normal" ? " (" + this.diceMode + ")" : "");
+      this.lastRoll = { total: total, rolls: rolls, dropped: dropped, label: label };
+      this.rollLog.unshift(label + " -> " + total + " [" + rolls.join(", ") + (dropped !== null ? ", drop " + dropped : "") + "]");
+      if (this.rollLog.length > 5) this.rollLog.pop();
     },
 
     // Command Palette
@@ -281,7 +344,7 @@ function portfolioApp() {
         { label: "Go to Overview", hint: "Section", run: () => this.go("overview") },
         { label: "Open Hosted Resume", hint: "Section", run: () => this.go("resume") },
         { label: "Print / Save Resume as PDF", hint: "Action", run: () => this.printResume() },
-        { label: "Open Interactive Gadgets (Sigil Toy + Foundry Calc)", hint: "Section", run: () => this.go("gadgets") },
+        { label: "Open Interactive Gadgets (Sigil Array + Dice Probability)", hint: "Section", run: () => this.go("gadgets") },
         { label: "Open Maker Lab (3D Art, Print, Game Dev)", hint: "Section", run: () => this.go("lab") },
         { label: "Open Contact Links", hint: "Section", run: () => this.go("contact") },
         { label: "Toggle Slide-Up Dev Console (~)", hint: "Terminal", run: () => { this.dockOpen = !this.dockOpen; } },
@@ -377,7 +440,7 @@ function portfolioApp() {
         this.pushTerm("[1] Sioux City Foundry Co. - Systems & Compliance Manager (ISO 9001 QMS + internal tools)");
         this.pushTerm("[2] Kanga Booking - Lead Engineer (multi-repo delivery & stabilization)");
         this.pushTerm("[3] ProCam Services LLC - Full-Stack Dev (Go, C#, React TS, Flutter, kiosks)");
-        this.pushTerm("[4] Lab - Godot Casting Estimator, Sigil Forge arrays, SCF web concepts");
+        this.pushTerm("[4] Lab - Sigil Forge procedural arrays, Godot/Blender/3D print, web concepts");
         return;
       }
       if (cmd === "skills") {

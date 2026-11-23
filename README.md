@@ -13,6 +13,6 @@ Live sample demos (GitHub Pages, does not touch production `Abrinsky/abrinsky.gi
 - **Hosted Print-to-PDF Resume:** Clean, recruiter-ready resume with clickable skill chips that highlight matching roles, 1-click Copy Plain Text, and white-paper `@media print` output.
 - **Interactive Tech Gadgets:**
   1. Deterministic Seeded Geometric Array SVG Generator (with SVG download).
-  2. Foundry Casting Weight & Yield Quick-Estimator.
+  2. Tabletop Dice & Probability Distribution Sandbox (exact probability curve + Advantage/Disadvantage).
   3. Live Theme Swatch Deck, Dot Grid & Density controls.
 - **Upgraded Maker Lab:** Blender 3D Art, 3D Printing bench photos, and Game Dev clips with keyboard-navigable lightbox.

@@ -140,7 +140,7 @@
 
             <!-- Live Mini Sigil Array Preview Card -->
             <div class="panel" style="display:flex; align-items:center; gap:1rem;">
-              <div style="width:94px; height:94px; flex-shrink:0; background:var(--bg-code); border:1px solid var(--border-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; padding:6px;" x-html="sigilSvg.replace('width=\"220\" height=\"220\"', 'width=\"82\" height=\"82\"')"></div>
+              <div style="width:94px; height:94px; flex-shrink:0; background:var(--bg-code); border:1px solid var(--border-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; padding:6px;" x-html="sigilMiniSvg"></div>
               <div style="flex:1;">
                 <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
                 <p style="font-size:0.86rem; margin-bottom:0.6rem;">Procedural SVG geometric array generator right on the page. Randomize here or open the full Gadgets workbench.</p>
@@ -154,43 +154,57 @@
         </template>
 
         <template x-if="layout === 'console'">
-          <div class="terminal" :class="{ expanded: termExpanded }">
-            <div class="term-bar">
-              <span>abe@workbench: ~ (interactive shell)</span>
-              <div class="term-ctrls">
-                <button type="button" class="term-ctrl" title="Minimize" @click="termMinimized = !termMinimized">_</button>
-                <button type="button" class="term-ctrl" title="Expand" @click="termExpanded = !termExpanded">□</button>
-                <button type="button" class="term-ctrl close" title="Switch to Workbench" @click="setLayout('workbench')">×</button>
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div class="terminal" :class="{ expanded: termExpanded }">
+              <div class="term-bar">
+                <span>abe@workbench: ~ (interactive shell)</span>
+                <div class="term-ctrls">
+                  <button type="button" class="term-ctrl" title="Minimize" @click="termMinimized = !termMinimized">_</button>
+                  <button type="button" class="term-ctrl" title="Expand" @click="termExpanded = !termExpanded">□</button>
+                  <button type="button" class="term-ctrl close" title="Switch to Workbench" @click="setLayout('workbench')">×</button>
+                </div>
+              </div>
+              <div x-show="!termMinimized">
+                <div class="term-log" @click="focusTerminal()">
+                  <template x-for="(line, i) in termLines" :key="i">
+                    <div class="term-line" :class="line.cls" x-text="line.text"></div>
+                  </template>
+                </div>
+                <form class="term-input-row" @submit.prevent="runCmd()">
+                  <span class="term-prompt">abe:~$</span>
+                  <input
+                    class="term-input"
+                    type="text"
+                    x-model="termInput"
+                    placeholder="type 'help', 'whoami', 'roll 2d20', 'sigil', 'theme foundry'..."
+                    @keydown.up.prevent="histUp()"
+                    @keydown.down.prevent="histDown()"
+                    @keydown.tab.prevent="tabComplete()"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </form>
+                <div class="term-quick">
+                  <button type="button" @click="runCmd('help')">help</button>
+                  <button type="button" @click="runCmd('whoami')">whoami</button>
+                  <button type="button" @click="runCmd('neofetch')">neofetch</button>
+                  <button type="button" @click="runCmd('roll 1d20')">roll 1d20</button>
+                  <button type="button" @click="runCmd('sigil')">sigil</button>
+                  <button type="button" @click="runCmd('resume')">resume</button>
+                </div>
               </div>
             </div>
-            <div x-show="!termMinimized">
-              <div class="term-log" @click="focusTerminal()">
-                <template x-for="(line, i) in termLines" :key="i">
-                  <div class="term-line" :class="line.cls" x-text="line.text"></div>
-                </template>
-              </div>
-              <form class="term-input-row" @submit.prevent="runCmd()">
-                <span class="term-prompt">abe:~$</span>
-                <input
-                  class="term-input"
-                  type="text"
-                  x-model="termInput"
-                  placeholder="type 'help', 'whoami', 'pour', 'roll 2d20', 'theme foundry'..."
-                  @keydown.up.prevent="histUp()"
-                  @keydown.down.prevent="histDown()"
-                  @keydown.tab.prevent="tabComplete()"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-              </form>
-              <div class="term-quick">
-                <button type="button" @click="runCmd('help')">help</button>
-                <button type="button" @click="runCmd('whoami')">whoami</button>
-                <button type="button" @click="runCmd('neofetch')">neofetch</button>
-                <button type="button" @click="runCmd('pour')">pour</button>
-                <button type="button" @click="runCmd('roll 1d20')">roll 1d20</button>
-                <button type="button" @click="runCmd('sigil')">sigil</button>
-                <button type="button" @click="runCmd('resume')">resume</button>
+
+            <!-- Live Mini Sigil Array Preview Card -->
+            <div class="panel" style="display:flex; align-items:center; gap:1rem; padding:0.95rem 1.1rem;">
+              <div style="width:92px; height:92px; flex-shrink:0; background:var(--bg-code); border:1px solid var(--border-strong); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; padding:5px;" x-html="sigilMiniSvg"></div>
+              <div style="flex:1;">
+                <div class="eyebrow" style="margin-bottom:0.2rem;">Live Gadget · Array Seed #<span x-text="sigilSeed"></span></div>
+                <p style="font-size:0.84rem; margin-bottom:0.55rem;">Deterministic SVG geometric array generator right on the page.</p>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-secondary btn-sm" @click="randomSigil()">New Seed</button>
+                  <button type="button" class="btn btn-primary btn-sm" @click="go('gadgets')">All Gadgets &rarr;</button>
+                </div>
               </div>
             </div>
           </div>
@@ -296,7 +310,7 @@
     <section class="section" x-show="section === 'gadgets'" x-cloak>
       <div class="eyebrow">Interactive Tech Gadgets</div>
       <h2>Small Tools Visitors Can Actually Play With</h2>
-      <p style="max-width:66ch; margin-bottom:1.5rem;">Real client-side mini-apps reflecting my day work and side projects: a deterministic SVG geometric array generator, a foundry casting weight &amp; yield estimator, and a live CSS theme &amp; display lab.</p>
+      <p style="max-width:66ch; margin-bottom:1.5rem;">Real client-side mini-apps reflecting my software &amp; maker interests: a deterministic SVG geometric array generator, a tabletop dice &amp; probability sandbox, and a live CSS theme &amp; display lab.</p>
 
       <div class="grid-2" style="margin-bottom:1.25rem;">
         <!-- Gadget 1: Seeded Sigil Array Toy -->
@@ -349,49 +363,75 @@
           </div>
         </div>
 
-        <!-- Gadget 2: Foundry Weight & Yield Mini-Calc -->
+        <!-- Gadget 2: Tabletop Dice & Probability Sandbox -->
         <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <div class="eyebrow" style="margin-bottom:0.15rem;">Gadget 02 · Foundry Math</div>
-            <h3>Casting Weight &amp; Yield Estimator</h3>
-            <p style="font-size:0.88rem; color:var(--ink-muted);">Quick bounding-volume alloy estimator inspired by my Godot 4 casting quoting tool. Adjust dimensions and yield to see poured mold metal vs gating.</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+              <div>
+                <div class="eyebrow" style="margin-bottom:0.15rem;">Gadget 02 · Math &amp; Tabletop</div>
+                <h3 style="margin-bottom:0;">Dice &amp; Probability Sandbox</h3>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" @click="rollDiceGadget()">Roll Now</button>
+            </div>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Build a dice pool, view the exact probability curve, and roll live (also works in the shell via <code>roll 2d20</code>).</p>
 
-            <div class="field" style="margin-bottom:0.7rem;">
-              <label for="calc-alloy">Alloy Density</label>
-              <select id="calc-alloy" x-model="alloy">
-                <option value="ductile">Ductile Iron (0.256 lb/in3)</option>
-                <option value="gray">Gray Iron (0.260 lb/in3)</option>
-                <option value="steel">Carbon Steel (0.284 lb/in3)</option>
-                <option value="aluminum">Aluminum 356 (0.098 lb/in3)</option>
-              </select>
+            <div class="grid-3" style="gap:0.65rem; margin-bottom:0.75rem;">
+              <div class="field">
+                <label for="dice-n">Dice</label>
+                <input id="dice-n" class="input" type="number" min="1" max="10" x-model.number="diceCount" />
+              </div>
+              <div class="field">
+                <label for="dice-s">Sides</label>
+                <select id="dice-s" x-model.number="diceSides">
+                  <option value="4">d4</option>
+                  <option value="6">d6</option>
+                  <option value="8">d8</option>
+                  <option value="10">d10</option>
+                  <option value="12">d12</option>
+                  <option value="20">d20</option>
+                  <option value="100">d100</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dice-m">Modifier</label>
+                <input id="dice-m" class="input" type="number" min="-10" max="20" x-model.number="diceMod" />
+              </div>
             </div>
 
-            <div class="grid-3" style="gap:0.65rem; margin-bottom:0.85rem;">
-              <div class="field">
-                <label for="calc-l">Length (in)</label>
-                <input id="calc-l" class="input" type="number" step="0.5" min="0.5" x-model.number="calcL" />
-              </div>
-              <div class="field">
-                <label for="calc-w">Width (in)</label>
-                <input id="calc-w" class="input" type="number" step="0.5" min="0.5" x-model.number="calcW" />
-              </div>
-              <div class="field">
-                <label for="calc-h">Thickness (in)</label>
-                <input id="calc-h" class="input" type="number" step="0.25" min="0.25" x-model.number="calcH" />
-              </div>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.85rem;" x-show="diceCount === 1">
+              <button type="button" class="pill clickable" :class="{ active: diceMode === 'normal' }" @click="diceMode = 'normal'">Normal</button>
+              <button type="button" class="pill clickable" :class="{ active: diceMode === 'adv' }" @click="diceMode = 'adv'">Advantage</button>
+              <button type="button" class="pill clickable" :class="{ active: diceMode === 'dis' }" @click="diceMode = 'dis'">Disadvantage</button>
             </div>
 
-            <div class="field" style="margin-bottom:1rem;">
-              <label for="calc-y">Target Casting Yield: <strong style="color:var(--accent);" x-text="calcYield + '%'"></strong></label>
-              <input id="calc-y" type="range" min="30" max="80" step="1" x-model.number="calcYield" style="accent-color:var(--accent);" />
+            <!-- Mini Probability Distribution Bar Chart -->
+            <div style="background:var(--bg-code); border:1px solid var(--border); border-radius:var(--radius-sm); padding:0.65rem 0.7rem; margin-bottom:0.85rem;">
+              <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.7rem; color:var(--ink-muted); margin-bottom:0.4rem;">
+                <span>PROBABILITY DISTRIBUTION</span>
+                <span x-text="'Min ' + diceStats.min + ' · Avg ' + diceStats.avg + ' · Max ' + diceStats.max"></span>
+              </div>
+              <div style="display:flex; align-items:flex-end; gap:3px; height:64px;">
+                <template x-for="b in diceStats.bars" :key="b.val">
+                  <div style="flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end;" :title="'Roll ' + b.val">
+                    <div :style="'width:100%; min-height:3px; border-radius:2px 2px 0 0; height:' + b.pct + '%; background:' + (b.isHit ? 'var(--accent)' : 'var(--border-strong)')"></div>
+                  </div>
+                </template>
+              </div>
             </div>
           </div>
 
-          <div class="grid-2" style="gap:0.65rem;">
-            <div class="stat-box"><small>Volume</small><strong x-text="foundryCalc.volume + ' in3'"></strong></div>
-            <div class="stat-box"><small>Est. Casting Weight</small><strong style="color:var(--accent);" x-text="foundryCalc.castLb + ' lb'"></strong></div>
-            <div class="stat-box"><small>Total Poured Metal</small><strong x-text="foundryCalc.pouredLb + ' lb'"></strong></div>
-            <div class="stat-box"><small>Gates &amp; Risers</small><strong x-text="foundryCalc.gatingLb + ' lb'"></strong></div>
+          <div>
+            <div class="grid-2" style="gap:0.65rem; margin-bottom:0.6rem;">
+              <div class="stat-box">
+                <small>Last Roll (<span x-text="lastRoll.label"></span>)</small>
+                <strong style="color:var(--accent);" x-text="lastRoll.total"></strong>
+              </div>
+              <div class="stat-box">
+                <small>Dice Breakdown</small>
+                <strong style="font-size:0.95rem;" x-text="'[' + lastRoll.rolls.join(', ') + (lastRoll.dropped !== null ? ' | drop ' + lastRoll.dropped : '') + ']'"></strong>
+              </div>
+            </div>
+            <div class="mono dim" style="font-size:0.74rem;" x-show="rollLog.length > 0" x-text="'History: ' + rollLog.slice(0, 2).join('  |  ')"></div>
           </div>
         </div>
       </div>

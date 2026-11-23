@@ -29,8 +29,8 @@
       "summary": "Leading ISO 9001:2015 QMS implementation for the castings division alongside internal IT modernization and shop-floor systems troubleshooting.",
       "bullets": [
         "Directing the ISO 9001:2015 quality management system revival for the castings division, including role-based SOPs, implementation templates, and audit readiness.",
-        "Evaluating and modernizing internal IT infrastructure, identifying operational bottlenecks, and prototyping internal tools (including a desktop casting estimator in Godot and Plant 2 floor kiosk).",
-        "Supporting shop-floor systems and manufacturing machinery continuity across induction furnaces, beamline equipment, and cross-departmental workflows."
+        "Evaluating and modernizing internal IT infrastructure, identifying workflow bottlenecks, and deploying technical solutions to improve cross-departmental communication.",
+        "Supporting shop-floor systems and manufacturing machinery continuity across induction furnaces, beamline equipment, and daily operations."
       ],
       "tags": ["ISO 9001:2015 QMS", "GDScript / Godot", "AI Agent Orchestration", "HTML / CSS / Alpine / HTMX"]
     },
@@ -109,32 +109,32 @@
   ],
   "highlights": [
     {
-      "tag": "Desktop Tool · Godot 4",
-      "title": "Foundry Casting Estimator",
-      "summary": "Fixed-point int64 desktop quoting app built in Godot 4 to replace legacy foundry Excel spreadsheets with traceable live rate sets, PDF quote output, and WCAG AA accessibility.",
-      "stack": ["Godot 4", "Typed GDScript", "Fixed-Point Math", "PDF Export"]
-    },
-    {
-      "tag": "Procedural Design · SVG",
+      "tag": "Procedural Design · SVG & Godot",
       "title": "Sigil Forge Array Generator",
-      "summary": "Structure-first procedural geometric array grammar in Python/SVG and Godot, focusing on readable symbolic composition and deterministic layouts. Try a mini version in the Gadgets tab.",
-      "stack": ["Python", "SVG", "Godot", "Procedural Grammar"]
-    },
-    {
-      "tag": "Web Modernization",
-      "title": "Industrial B2B & Brand Redesigns",
-      "summary": "Modern static/headless web concepts for Sioux City Foundry (Light & Executive Dark + HR CMS workflow demo) and Wine On the Wall (360 cellar panorama tour).",
-      "stack": ["HTML/CSS", "Alpine.js", "Cloudflare Pages", "UX Architecture"],
-      "links": [
-        { "label": "SCF Concepts ↗", "href": "https://abrinsky.github.io/scf-site-concepts/" },
-        { "label": "Wine On the Wall ↗", "href": "https://abrinsky.github.io/WineOnTheWall/" }
-      ]
+      "summary": "Structure-first procedural geometric array grammar in Python/SVG and Godot, focusing on readable symbolic composition and deterministic seeded layouts. Try the live mini-generator in the Gadgets tab.",
+      "stack": ["Python", "SVG", "Godot 4", "Procedural Grammar"]
     },
     {
       "tag": "AI Systems",
       "title": "Multi-Agent Dev & Knowledge Orchestration",
       "summary": "Structured agent pipelines combining Obsidian vault notes, GitHub/Linear ticketing, isolated git worktrees, and model routing across Gemini, Claude, Grok, and JetBrains AI.",
       "stack": ["MCP", "T3 Code", "Obsidian", "Git Worktrees"]
+    },
+    {
+      "tag": "Full-Stack Craft · ProCam",
+      "title": "Shop Kiosks, Mobile Scanners & Reporting",
+      "summary": "Production full-stack internal tooling delivered at ProCam Services: Raspberry Pi live schedule kiosks, Flutter job-tracking apps, QR label scan/print workflows, and scheduled analytics reports.",
+      "stack": ["C# / ASP.NET", "Go", "React TS", "Flutter", "PostgreSQL", "Docker"]
+    },
+    {
+      "tag": "Web Modernization",
+      "title": "Static & Headless Brand Redesigns",
+      "summary": "Fast, zero-CMS-bloat marketing and architectural concepts built with static HTML, Alpine.js, interactive configurators, and clean print stylesheets.",
+      "stack": ["HTML / CSS", "Alpine.js", "Cloudflare Pages", "UX Architecture"],
+      "links": [
+        { "label": "SCF Concepts ↗", "href": "https://abrinsky.github.io/scf-site-concepts/" },
+        { "label": "Wine On the Wall ↗", "href": "https://abrinsky.github.io/WineOnTheWall/" }
+      ]
     }
   ],
   "lab": {
