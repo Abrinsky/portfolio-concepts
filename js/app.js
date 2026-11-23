@@ -1,0 +1,492 @@
+/* Abe Galinsky - Portfolio Concepts Interactive App (Alpine.js)
+ * Features:
+ * - Carbon high-contrast dark default + 5 additional Dark/Light themes
+ * - Workbench vs Terminal-Hero layout toggle (?layout=workbench|console)
+ * - Real interactive terminal (history, Tab autocomplete, working chrome, 14+ commands)
+ * - Ctrl+K Command Palette
+ * - Hosted Print-to-PDF Resume with skill-chip role filtering
+ * - Live Gadgets: Procedural Geometric Array Toy, Foundry Weight/Yield Calc, Token Inspector
+ * - Keyboard-navigable Maker Lab Lightbox
+ */
+
+function portfolioApp() {
+  var THEME_KEY = "abe_concept_theme_v1";
+  var LAYOUT_KEY = "abe_concept_layout_v1";
+
+  var themes = [
+    { id: "carbon", label: "Carbon (Default)", group: "dark", swatch: "#34d399" },
+    { id: "foundry", label: "Foundry Amber", group: "dark", swatch: "#f09a3e" },
+    { id: "phosphor", label: "Phosphor CRT", group: "dark", swatch: "#7ce374" },
+    { id: "synth", label: "Synth Slate", group: "dark", swatch: "#c084fc" },
+    { id: "paper", label: "Drafting Paper", group: "light", swatch: "#1d5bbf" },
+    { id: "fog", label: "Soft Fog", group: "light", swatch: "#0f766e" }
+  ];
+
+  function initialParam(name, key, allowed, fallback) {
+    var q = new URLSearchParams(window.location.search).get(name);
+    if (q && allowed.indexOf(q) >= 0) {
+      try { localStorage.setItem(key, q); } catch (e) {}
+      return q;
+    }
+    try {
+      var saved = localStorage.getItem(key);
+      if (saved && allowed.indexOf(saved) >= 0) return saved;
+    } catch (e) {}
+    return fallback;
+  }
+
+  var themeIds = themes.map(function (t) { return t.id; });
+  var initTheme = initialParam("theme", THEME_KEY, themeIds, "carbon");
+  var initLayout = initialParam("layout", LAYOUT_KEY, ["workbench", "console"], "workbench");
+
+  return {
+    data: null,
+    section: "overview",
+    layout: initLayout,
+    theme: initTheme,
+    themes: themes,
+    themeMenuOpen: false,
+    navOpen: false,
+    showGrid: true,
+    compact: false,
+    toastMsg: "",
+    toastTimer: null,
+
+    // Resume skill highlight filter
+    activeSkill: "",
+
+    // Terminal state
+    dockOpen: false,
+    termMinimized: false,
+    termExpanded: false,
+    termInput: "",
+    termHistory: [],
+    termHistIdx: -1,
+    termLines: [
+      { cls: "dim", text: "abe@workbench shell v2.0 - type 'help' or click a command below." },
+      { cls: "ok", text: "status: shipping systems, ISO 9001 QMS, Godot tools & multi-agent workflows" }
+    ],
+
+    // Command palette
+    paletteOpen: false,
+    paletteQuery: "",
+    paletteIdx: 0,
+
+    // Sigil Array Toy
+    sigilSeed: "409",
+    sigilSym: 6,
+    sigilMode: "accent",
+    sigilRing: true,
+    sigilLattice: true,
+    sigilNodes: true,
+
+    // Foundry Weight & Yield Mini-Calc
+    alloy: "ductile",
+    calcL: 8,
+    calcW: 6,
+    calcH: 2.5,
+    calcYield: 52,
+
+    // Maker Lab & Lightbox
+    labTab: "art",
+    lbOpen: false,
+    lbItems: [],
+    lbIndex: 0,
+
+    init() {
+      this.applyTheme(this.theme);
+      this.applyBodyFlags();
+      fetch("./data/portfolio.json")
+        .then((r) => r.json())
+        .then((d) => {
+          this.data = d;
+        });
+
+      var hash = (window.location.hash || "").replace("#", "");
+      if (["overview", "resume", "gadgets", "lab", "contact"].indexOf(hash) >= 0) {
+        this.section = hash;
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          this.openPalette();
+          return;
+        }
+        if (e.key === "`" && !this.isTypingField(e.target)) {
+          e.preventDefault();
+          this.dockOpen = !this.dockOpen;
+          if (this.dockOpen) this.$nextTick(() => this.focusTerminal());
+          return;
+        }
+        if (e.key === "Escape") {
+          if (this.paletteOpen) { this.paletteOpen = false; return; }
+          if (this.lbOpen) { this.lbOpen = false; return; }
+          if (this.themeMenuOpen) { this.themeMenuOpen = false; return; }
+          if (this.dockOpen) { this.dockOpen = false; return; }
+        }
+        if (this.lbOpen) {
+          if (e.key === "ArrowRight") this.lbNext();
+          if (e.key === "ArrowLeft") this.lbPrev();
+        }
+      });
+    },
+
+    isTypingField(el) {
+      if (!el) return false;
+      var tag = (el.tagName || "").toLowerCase();
+      return tag === "input" || tag === "textarea" || tag === "select";
+    },
+
+    notify(msg) {
+      this.toastMsg = msg;
+      clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => { this.toastMsg = ""; }, 2400);
+    },
+
+    get currentTheme() {
+      return this.themes.find((t) => t.id === this.theme) || this.themes[0];
+    },
+    get darkThemes() { return this.themes.filter((t) => t.group === "dark"); },
+    get lightThemes() { return this.themes.filter((t) => t.group === "light"); },
+
+    applyTheme(id) {
+      this.theme = id;
+      document.documentElement.setAttribute("data-theme", id);
+      var meta = this.currentTheme;
+      document.documentElement.style.colorScheme = meta.group;
+      try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+    },
+
+    setTheme(id) {
+      this.applyTheme(id);
+      this.themeMenuOpen = false;
+      this.notify("Theme: " + this.currentTheme.label);
+    },
+
+    setLayout(mode) {
+      this.layout = mode;
+      try { localStorage.setItem(LAYOUT_KEY, mode); } catch (e) {}
+      this.notify(mode === "console" ? "Layout: Terminal Hero" : "Layout: Workbench Overview");
+    },
+
+    applyBodyFlags() {
+      document.body.classList.toggle("show-grid", this.showGrid);
+      document.body.classList.toggle("compact", this.compact);
+    },
+
+    toggleGrid() {
+      this.showGrid = !this.showGrid;
+      this.applyBodyFlags();
+    },
+
+    toggleCompact() {
+      this.compact = !this.compact;
+      this.applyBodyFlags();
+    },
+
+    go(sec) {
+      this.section = sec;
+      this.navOpen = false;
+      window.history.replaceState(null, "", "#" + sec);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+
+    // Resume helpers
+    toggleSkill(s) {
+      this.activeSkill = this.activeSkill === s ? "" : s;
+    },
+    roleMatches(role) {
+      if (!this.activeSkill) return false;
+      return (role.tags || []).indexOf(this.activeSkill) >= 0;
+    },
+    printResume() {
+      this.section = "resume";
+      this.$nextTick(() => {
+        setTimeout(() => window.print(), 120);
+      });
+    },
+    copyPlainResume() {
+      if (!this.data) return;
+      var out = [
+        this.data.profile.name + " - " + this.data.profile.location,
+        this.data.profile.headline,
+        "Email: abrahamgalinsky@gmail.com | GitHub: github.com/Abrinsky | LinkedIn: linkedin.com/in/amg001",
+        "",
+        "SUMMARY",
+        this.data.profile.summary,
+        "",
+        "EXPERIENCE"
+      ];
+      this.data.roles.forEach((r) => {
+        out.push(r.title + " | " + r.org + " (" + r.dates + ")");
+        r.bullets.forEach((b) => out.push("  - " + b));
+        out.push("");
+      });
+      out.push("SKILLS: " + this.data.skills.join(", "));
+      var text = out.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => this.notify("Plain-text resume copied"));
+      }
+    },
+
+    // Sigil Array Toy
+    get sigilSvg() {
+      if (!window.SigilToy) return "";
+      return window.SigilToy.generate({
+        seed: this.sigilSeed,
+        symmetry: this.sigilSym,
+        mode: this.sigilMode,
+        ringBand: this.sigilRing,
+        innerLattice: this.sigilLattice,
+        nodes: this.sigilNodes
+      });
+    },
+    randomSigil() {
+      this.sigilSeed = String(Math.floor(100 + Math.random() * 9899));
+      var syms = [3, 4, 5, 6, 8];
+      this.sigilSym = syms[Math.floor(Math.random() * syms.length)];
+    },
+    downloadSigil() {
+      var svg = this.sigilSvg.replace(/var\(--accent,[^)]+\)/g, this.currentTheme.swatch).replace(/var\(--accent-2,[^)]+\)/g, "#60a5fa");
+      var blob = new Blob([svg], { type: "image/svg+xml" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "array-seed-" + this.sigilSeed + ".svg";
+      a.click();
+      this.notify("Downloaded array-seed-" + this.sigilSeed + ".svg");
+    },
+
+    // Foundry Casting Weight & Yield Calculator
+    get foundryCalc() {
+      var densities = { ductile: 0.256, gray: 0.26, steel: 0.284, aluminum: 0.098 };
+      var d = densities[this.alloy] || 0.26;
+      var vol = Math.max(0, Number(this.calcL) || 0) * Math.max(0, Number(this.calcW) || 0) * Math.max(0, Number(this.calcH) || 0);
+      var castLb = vol * d;
+      var y = Math.max(20, Math.min(95, Number(this.calcYield) || 50)) / 100;
+      var pouredLb = castLb / y;
+      var gatingLb = Math.max(0, pouredLb - castLb);
+      return {
+        volume: vol.toFixed(1),
+        castLb: castLb.toFixed(2),
+        pouredLb: pouredLb.toFixed(2),
+        gatingLb: gatingLb.toFixed(2),
+        density: d
+      };
+    },
+
+    // Command Palette
+    get paletteCommands() {
+      var base = [
+        { label: "Go to Overview", hint: "Section", run: () => this.go("overview") },
+        { label: "Open Hosted Resume", hint: "Section", run: () => this.go("resume") },
+        { label: "Print / Save Resume as PDF", hint: "Action", run: () => this.printResume() },
+        { label: "Open Interactive Gadgets (Sigil Toy + Foundry Calc)", hint: "Section", run: () => this.go("gadgets") },
+        { label: "Open Maker Lab (3D Art, Print, Game Dev)", hint: "Section", run: () => this.go("lab") },
+        { label: "Open Contact Links", hint: "Section", run: () => this.go("contact") },
+        { label: "Toggle Slide-Up Dev Console (~)", hint: "Terminal", run: () => { this.dockOpen = !this.dockOpen; } },
+        { label: "Switch Layout: Workbench Overview", hint: "Layout", run: () => this.setLayout("workbench") },
+        { label: "Switch Layout: Terminal Hero", hint: "Layout", run: () => this.setLayout("console") },
+        { label: "Toggle Dot Grid Background", hint: "Display", run: () => this.toggleGrid() },
+        { label: "Randomize Sigil Array Toy Seed", hint: "Gadget", run: () => { this.randomSigil(); this.go("gadgets"); } }
+      ];
+      this.themes.forEach((t) => {
+        base.push({ label: "Theme: " + t.label, hint: t.group, run: () => this.setTheme(t.id) });
+      });
+      var q = this.paletteQuery.trim().toLowerCase();
+      if (!q) return base;
+      return base.filter((c) => (c.label + " " + c.hint).toLowerCase().indexOf(q) >= 0);
+    },
+    openPalette() {
+      this.paletteOpen = true;
+      this.paletteQuery = "";
+      this.paletteIdx = 0;
+      this.$nextTick(() => {
+        var el = document.getElementById("palette-input");
+        if (el) el.focus();
+      });
+    },
+    runPaletteItem(item) {
+      this.paletteOpen = false;
+      item.run();
+    },
+
+    // Interactive Terminal Engine
+    focusTerminal() {
+      var el = document.querySelector(".term-input:not([disabled])");
+      if (el) el.focus();
+    },
+    pushTerm(text, cls) {
+      this.termLines.push({ text: text, cls: cls || "" });
+      if (this.termLines.length > 90) this.termLines.shift();
+      this.$nextTick(() => {
+        document.querySelectorAll(".term-log").forEach((box) => {
+          box.scrollTop = box.scrollHeight;
+        });
+      });
+    },
+    runCmd(raw) {
+      var input = (raw !== undefined ? raw : this.termInput).trim();
+      this.termInput = "";
+      if (!input) return;
+      this.termHistory.unshift(input);
+      this.termHistIdx = -1;
+      this.pushTerm("abe:~$ " + input, "cmd");
+
+      var parts = input.split(/\s+/);
+      var cmd = parts[0].toLowerCase();
+      var arg = parts.slice(1).join(" ").trim();
+
+      if (cmd === "help" || cmd === "?") {
+        this.pushTerm("Commands:", "ok");
+        this.pushTerm("  whoami          short profile & current focus", "dim");
+        this.pushTerm("  resume [--print] open hosted resume (or launch print PDF)", "dim");
+        this.pushTerm("  work            list core roles & active projects", "dim");
+        this.pushTerm("  skills          print technical skill stack", "dim");
+        this.pushTerm("  theme <name>    carbon | foundry | phosphor | synth | paper | fog", "dim");
+        this.pushTerm("  layout <mode>   workbench | console", "dim");
+        this.pushTerm("  sigil [seed]    generate geometric array & open Gadgets", "dim");
+        this.pushTerm("  lab             open Blender, 3D Print & Game Dev gallery", "dim");
+        this.pushTerm("  neofetch        system & stack specs", "dim");
+        this.pushTerm("  roll [NdM]      roll tabletop dice (e.g., roll 2d20)", "dim");
+        this.pushTerm("  pour            foundry easter egg", "dim");
+        this.pushTerm("  clear           clear terminal log", "dim");
+        return;
+      }
+      if (cmd === "clear") {
+        this.termLines = [];
+        return;
+      }
+      if (cmd === "whoami") {
+        this.pushTerm("Abe Galinsky (Abrinsky) - Sioux City, IA", "ok");
+        this.pushTerm("Systems & Compliance Manager @ Sioux City Foundry Co.");
+        this.pushTerm("Lead Engineer (Equity) @ Kanga Booking");
+        this.pushTerm("Full-stack builder (C#, Go, Godot, AI orchestration) + 3D/print maker.");
+        return;
+      }
+      if (cmd === "resume") {
+        this.pushTerm("Opening Hosted Resume view...", "ok");
+        if (arg.indexOf("--print") >= 0) {
+          this.printResume();
+        } else {
+          this.go("resume");
+        }
+        return;
+      }
+      if (cmd === "work" || cmd === "projects") {
+        this.pushTerm("[1] Sioux City Foundry Co. - Systems & Compliance Manager (ISO 9001 QMS + internal tools)");
+        this.pushTerm("[2] Kanga Booking - Lead Engineer (multi-repo delivery & stabilization)");
+        this.pushTerm("[3] ProCam Services LLC - Full-Stack Dev (Go, C#, React TS, Flutter, kiosks)");
+        this.pushTerm("[4] Lab - Godot Casting Estimator, Sigil Forge arrays, SCF web concepts");
+        return;
+      }
+      if (cmd === "skills") {
+        if (this.data) this.pushTerm(this.data.skills.join(" | "), "ok");
+        return;
+      }
+      if (cmd === "theme") {
+        var t = arg.toLowerCase();
+        if (themeIds.indexOf(t) >= 0) {
+          this.setTheme(t);
+          this.pushTerm("Theme switched to '" + t + "'.", "ok");
+        } else {
+          this.pushTerm("Available themes: " + themeIds.join(", "), "warn");
+        }
+        return;
+      }
+      if (cmd === "layout") {
+        if (arg === "workbench" || arg === "console") {
+          this.setLayout(arg);
+          this.pushTerm("Layout switched to '" + arg + "'.", "ok");
+        } else {
+          this.pushTerm("Usage: layout workbench | layout console", "warn");
+        }
+        return;
+      }
+      if (cmd === "sigil") {
+        if (arg) this.sigilSeed = arg;
+        else this.randomSigil();
+        this.go("gadgets");
+        this.pushTerm("Generated geometric array for seed '" + this.sigilSeed + "' (symmetry " + this.sigilSym + ").", "ok");
+        return;
+      }
+      if (cmd === "lab") {
+        this.go("lab");
+        this.pushTerm("Opening Maker Lab (Blender, 3D Print, Game Dev)...", "ok");
+        return;
+      }
+      if (cmd === "contact") {
+        this.go("contact");
+        this.pushTerm("Email: abrahamgalinsky@gmail.com | GitHub: github.com/Abrinsky", "ok");
+        return;
+      }
+      if (cmd === "neofetch") {
+        this.pushTerm("  ___  ___  ___    abe@workbench", "ok");
+        this.pushTerm(" / _ \\| _ )| __|   OS: Windows + Linux / Docker", "dim");
+        this.pushTerm("| (_) | _ \\| _|    Stack: C#, Go, GDScript, JS, SQL", "dim");
+        this.pushTerm(" \\___/|___/|___|   Theme: " + this.currentTheme.label + " | Layout: " + this.layout, "dim");
+        this.pushTerm("                   Focus: Ops Systems + AI Orchestration", "dim");
+        return;
+      }
+      if (cmd === "roll") {
+        var m = (arg || "1d20").match(/^(\d+)d(\d+)$/i);
+        var count = m ? Math.min(20, Math.max(1, parseInt(m[1], 10))) : 1;
+        var sides = m ? Math.min(1000, Math.max(2, parseInt(m[2], 10))) : 20;
+        var rolls = [];
+        var sum = 0;
+        for (var i = 0; i < count; i++) {
+          var v = 1 + Math.floor(Math.random() * sides);
+          rolls.push(v);
+          sum += v;
+        }
+        this.pushTerm("Rolled " + count + "d" + sides + ": [" + rolls.join(", ") + "] = " + sum + (count === 1 && sides === 20 && sum === 20 ? " (NAT 20!)" : ""), "ok");
+        return;
+      }
+      if (cmd === "pour") {
+        this.pushTerm("  [FURNACE #2] Tapping ductile iron @ 2,650 F...", "warn");
+        this.pushTerm("      \\   /", "warn");
+        this.pushTerm("       \\_/  =====>  [ GREEN SAND MOLD ]", "warn");
+        this.pushTerm("  Pour complete. Yield 52%. Zero slag inclusions.", "ok");
+        return;
+      }
+      this.pushTerm("Unknown command: '" + cmd + "'. Type 'help' to see available commands.", "warn");
+    },
+
+    histUp() {
+      if (this.termHistory.length === 0) return;
+      this.termHistIdx = Math.min(this.termHistory.length - 1, this.termHistIdx + 1);
+      this.termInput = this.termHistory[this.termHistIdx];
+    },
+    histDown() {
+      if (this.termHistIdx <= 0) {
+        this.termHistIdx = -1;
+        this.termInput = "";
+        return;
+      }
+      this.termHistIdx -= 1;
+      this.termInput = this.termHistory[this.termHistIdx];
+    },
+    tabComplete() {
+      var cmds = ["help", "whoami", "resume", "work", "skills", "theme", "layout", "sigil", "lab", "contact", "neofetch", "roll", "pour", "clear"];
+      var v = this.termInput.trim().toLowerCase();
+      if (!v) return;
+      var hit = cmds.find((c) => c.indexOf(v) === 0);
+      if (hit) this.termInput = hit;
+    },
+
+    // Lightbox
+    openLightbox(items, idx) {
+      this.lbItems = items;
+      this.lbIndex = idx;
+      this.lbOpen = true;
+    },
+    lbNext() {
+      if (!this.lbItems.length) return;
+      this.lbIndex = (this.lbIndex + 1) % this.lbItems.length;
+    },
+    lbPrev() {
+      if (!this.lbItems.length) return;
+      this.lbIndex = (this.lbIndex - 1 + this.lbItems.length) % this.lbItems.length;
+    }
+  };
+}
