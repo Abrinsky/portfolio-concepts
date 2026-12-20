@@ -5,6 +5,7 @@
  * - Real interactive terminal (history, Tab autocomplete, working chrome, 14+ commands)
  * - Ctrl+K Command Palette
  * - Hosted Print-to-PDF Resume with skill-chip role filtering
+ * - AI Model Bench scoreboard with 7-axis SVG radar charts & compare overlay
  * - Live Gadgets: Procedural Geometric Array Toy, Dice & Probability Sandbox, Theme Lab
  * - Keyboard-navigable Maker Lab Lightbox
  */
@@ -94,6 +95,16 @@ function portfolioApp() {
     lbItems: [],
     lbIndex: 0,
 
+    // AI Model Bench
+    modelBench: null,
+    modelBenchError: "",
+    mbProvider: "All",
+    mbStatus: "All",
+    mbSort: "LVL",
+    mbModalOpen: false,
+    mbSelectedId: "",
+    mbCompareId: "",
+
     init() {
       this.applyTheme(this.theme);
       this.applyBodyFlags();
@@ -103,10 +114,31 @@ function portfolioApp() {
           this.data = d;
         });
 
+      fetch("./data/model-bench.json?v=5")
+        .then((r) => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then((d) => {
+          this.modelBench = d;
+          this.modelBenchError = "";
+        })
+        .catch(() => {
+          this.modelBenchError = "Unable to load model bench data from ./data/model-bench.json.";
+        });
+
+      var validSections = ["overview", "resume", "gadgets", "models", "lab", "contact"];
       var hash = (window.location.hash || "").replace("#", "");
-      if (["overview", "resume", "gadgets", "lab", "contact"].indexOf(hash) >= 0) {
+      if (validSections.indexOf(hash) >= 0) {
         this.section = hash;
       }
+
+      window.addEventListener("hashchange", () => {
+        var nextHash = (window.location.hash || "").replace("#", "");
+        if (validSections.indexOf(nextHash) >= 0) {
+          this.section = nextHash;
+        }
+      });
 
       window.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -122,6 +154,7 @@ function portfolioApp() {
         }
         if (e.key === "Escape") {
           if (this.paletteOpen) { this.paletteOpen = false; return; }
+          if (this.mbModalOpen) { this.mbCloseModel(); return; }
           if (this.lbOpen) { this.lbOpen = false; return; }
           if (this.themeMenuOpen) { this.themeMenuOpen = false; return; }
           if (this.dockOpen) { this.dockOpen = false; return; }
@@ -345,6 +378,7 @@ function portfolioApp() {
         { label: "Open Hosted Resume", hint: "Section", run: () => this.go("resume") },
         { label: "Print / Save Resume as PDF", hint: "Action", run: () => this.printResume() },
         { label: "Open Interactive Gadgets (Sigil Array + Dice Probability)", hint: "Section", run: () => this.go("gadgets") },
+        { label: "Open AI Model Bench (Scoreboard & Radar Charts)", hint: "Section", run: () => this.go("models") },
         { label: "Open Maker Lab (3D Art, Print, Game Dev)", hint: "Section", run: () => this.go("lab") },
         { label: "Open Contact Links", hint: "Section", run: () => this.go("contact") },
         { label: "Toggle Slide-Up Dev Console (~)", hint: "Terminal", run: () => { this.dockOpen = !this.dockOpen; } },
@@ -409,6 +443,7 @@ function portfolioApp() {
         this.pushTerm("  theme <name>    carbon | foundry | phosphor | synth | paper | fog", "dim");
         this.pushTerm("  layout <mode>   workbench | console", "dim");
         this.pushTerm("  sigil [seed]    generate geometric array & open Gadgets", "dim");
+        this.pushTerm("  models | bench  open AI Model Bench scoreboard & stats", "dim");
         this.pushTerm("  lab             open Blender, 3D Print & Game Dev gallery", "dim");
         this.pushTerm("  neofetch        system & stack specs", "dim");
         this.pushTerm("  roll [NdM]      roll tabletop dice (e.g., roll 2d20)", "dim");
@@ -472,6 +507,25 @@ function portfolioApp() {
         this.pushTerm("Generated geometric array for seed '" + this.sigilSeed + "' (symmetry " + this.sigilSym + ").", "ok");
         return;
       }
+      if (cmd === "models" || cmd === "bench") {
+        this.go("models");
+        this.pushTerm("Opening AI Model Bench scoreboard...", "ok");
+        if (this.modelBench && Array.isArray(this.modelBench.models) && window.ModelBench) {
+          var ranked = this.modelBench.models.slice().sort((a, b) => {
+            var la = window.ModelBench.computeLevel(a, this.mbStats);
+            var lb = window.ModelBench.computeLevel(b, this.mbStats);
+            if (la === null && lb === null) return (b.n || 0) - (a.n || 0);
+            if (la === null) return 1;
+            if (lb === null) return -1;
+            return lb - la;
+          });
+          this.pushTerm("Updated: " + this.mbUpdatedLabel + " | " + ranked.length + " models tracked", "dim");
+          ranked.slice(0, 4).forEach((m) => {
+            this.pushTerm("  " + this.mbLevelText(m) + " | " + (m.displayName || m.name) + " (" + m.role + ", n=" + m.n + ")", "dim");
+          });
+        }
+        return;
+      }
       if (cmd === "lab") {
         this.go("lab");
         this.pushTerm("Opening Maker Lab (Blender, 3D Print, Game Dev)...", "ok");
@@ -522,11 +576,191 @@ function portfolioApp() {
       this.termInput = this.termHistory[this.termHistIdx];
     },
     tabComplete() {
-      var cmds = ["help", "whoami", "resume", "work", "skills", "theme", "layout", "sigil", "lab", "contact", "neofetch", "roll", "clear"];
+      var cmds = ["help", "whoami", "resume", "work", "skills", "theme", "layout", "sigil", "models", "bench", "lab", "contact", "neofetch", "roll", "clear"];
       var v = this.termInput.trim().toLowerCase();
       if (!v) return;
       var hit = cmds.find((c) => c.indexOf(v) === 0);
       if (hit) this.termInput = hit;
+    },
+
+    // AI Model Bench helpers
+    get mbStats() {
+      if (this.modelBench && Array.isArray(this.modelBench.stats) && this.modelBench.stats.length) {
+        return this.modelBench.stats;
+      }
+      return window.ModelBench ? window.ModelBench.DEFAULT_STATS : [];
+    },
+    get mbProviders() {
+      var out = ["All"];
+      var list = (this.modelBench && this.modelBench.models) || [];
+      list.forEach((m) => {
+        if (m.provider && out.indexOf(m.provider) < 0) out.push(m.provider);
+      });
+      return out;
+    },
+    get mbStatuses() {
+      var preferred = ["Incumbent", "Specialist", "Challenger"];
+      var out = ["All"];
+      var list = (this.modelBench && this.modelBench.models) || [];
+      preferred.forEach((st) => {
+        if (list.some((m) => m.status === st)) out.push(st);
+      });
+      list.forEach((m) => {
+        if (m.status && out.indexOf(m.status) < 0) out.push(m.status);
+      });
+      return out;
+    },
+    get mbUpdatedLabel() {
+      if (!this.modelBench || !this.modelBench.updatedAt || !window.ModelBench) return "";
+      return window.ModelBench.formatDate(this.modelBench.updatedAt);
+    },
+    get mbSummary() {
+      var list = (this.modelBench && this.modelBench.models) || [];
+      var proven = 0;
+      var forming = 0;
+      var tentative = 0;
+      list.forEach((m) => {
+        var c = this.mbConfidence(m);
+        if (c === "Proven") proven += 1;
+        else if (c === "Forming") forming += 1;
+        else tentative += 1;
+      });
+      var scaleMax = window.ModelBench ? window.ModelBench.computeScaleMax(list, this.mbStats) : 10;
+      return {
+        total: list.length,
+        proven: proven,
+        forming: forming,
+        tentative: tentative,
+        scaleMax: scaleMax,
+        hasUncapped: scaleMax > 10
+      };
+    },
+    get mbFilteredModels() {
+      var list = ((this.modelBench && this.modelBench.models) || []).filter((m) => {
+        if (this.mbProvider !== "All" && m.provider !== this.mbProvider) return false;
+        if (this.mbStatus !== "All" && m.status !== this.mbStatus) return false;
+        return true;
+      });
+      var sortKey = this.mbSort;
+      var defs = this.mbStats;
+      return list.slice().sort((a, b) => {
+        var va = null;
+        var vb = null;
+        if (sortKey === "LVL") {
+          va = window.ModelBench ? window.ModelBench.computeLevel(a, defs) : null;
+          vb = window.ModelBench ? window.ModelBench.computeLevel(b, defs) : null;
+          if (va === vb) {
+            var na = a.n || 0;
+            var nb = b.n || 0;
+            if (na !== nb) return nb - na;
+            var ra = window.ModelBench ? (window.ModelBench.computeRawLevel(a, defs) || 0) : 0;
+            var rb = window.ModelBench ? (window.ModelBench.computeRawLevel(b, defs) || 0) : 0;
+            return rb - ra;
+          }
+        } else if (sortKey === "n") {
+          va = typeof a.n === "number" ? a.n : null;
+          vb = typeof b.n === "number" ? b.n : null;
+        } else {
+          va = a.stats && typeof a.stats[sortKey] === "number" ? a.stats[sortKey] : null;
+          vb = b.stats && typeof b.stats[sortKey] === "number" ? b.stats[sortKey] : null;
+        }
+        if (va === null && vb === null) return String(a.displayName || a.name).localeCompare(String(b.displayName || b.name));
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (vb !== va) return vb - va;
+        return (b.n || 0) - (a.n || 0);
+      });
+    },
+    get mbSelected() {
+      var list = (this.modelBench && this.modelBench.models) || [];
+      return list.find((m) => m.id === this.mbSelectedId) || null;
+    },
+    get mbCompare() {
+      if (!this.mbCompareId || this.mbCompareId === this.mbSelectedId) return null;
+      var list = (this.modelBench && this.modelBench.models) || [];
+      return list.find((m) => m.id === this.mbCompareId) || null;
+    },
+    get mbCompareOptions() {
+      var list = (this.modelBench && this.modelBench.models) || [];
+      return list.filter((m) => m.id !== this.mbSelectedId);
+    },
+    get mbModalScaleMax() {
+      var active = [];
+      if (this.mbSelected) active.push(this.mbSelected);
+      if (this.mbCompare) active.push(this.mbCompare);
+      return window.ModelBench ? window.ModelBench.computeScaleMax(active, this.mbStats) : 10;
+    },
+    get mbRadarSvg() {
+      if (!this.mbSelected || !window.ModelBench) return "";
+      return window.ModelBench.renderRadarSvg(this.mbSelected, this.mbCompare, this.mbStats);
+    },
+    get mbPricingEntries() {
+      if (!this.modelBench || !this.modelBench.pricingSources) return [];
+      return Object.keys(this.modelBench.pricingSources).map((k) => ({
+        key: k,
+        label: this.modelBench.pricingSources[k].label,
+        url: this.modelBench.pricingSources[k].url
+      }));
+    },
+    mbOpenModel(model) {
+      if (!model) return;
+      this.mbSelectedId = model.id;
+      if (this.mbCompareId === model.id) this.mbCompareId = "";
+      this.mbModalOpen = true;
+    },
+    mbCloseModel() {
+      this.mbModalOpen = false;
+    },
+    mbSortBy(key) {
+      this.mbSort = key;
+    },
+    mbLevel(model) {
+      return window.ModelBench ? window.ModelBench.computeLevel(model, this.mbStats) : null;
+    },
+    mbLevelText(model) {
+      return window.ModelBench ? window.ModelBench.formatLevel(model, this.mbStats) : "LVL ?";
+    },
+    mbLevelTooltip(model) {
+      return window.ModelBench ? window.ModelBench.levelTooltip(model, this.mbStats) : "";
+    },
+    mbConfidence(model) {
+      return window.ModelBench ? window.ModelBench.confidenceLabel(model) : "Tentative";
+    },
+    mbTestedCount(model) {
+      return window.ModelBench ? window.ModelBench.testedCount(model, this.mbStats) : 0;
+    },
+    mbFormatScore(val) {
+      return window.ModelBench ? window.ModelBench.formatScore(val) : "--";
+    },
+    mbBarPct(val, scaleMax) {
+      if (typeof val !== "number" || !isFinite(val)) return 0;
+      var max = scaleMax || 10;
+      return Math.min(100, Math.max(0, (val / max) * 100));
+    },
+    mbAnchorPct(scaleMax) {
+      var max = scaleMax || 10;
+      return (10 / max) * 100;
+    },
+    mbScoreClass(val) {
+      if (typeof val !== "number" || !isFinite(val)) return "is-null";
+      if (val >= 9.0) return "is-peak";
+      if (val >= 8.0) return "is-strong";
+      if (val >= 6.5) return "is-solid";
+      return "is-low";
+    },
+    mbStatusClass(status) {
+      var s = String(status || "").toLowerCase();
+      if (s === "incumbent" || s === "specialist" || s === "challenger") return "status-" + s;
+      return "";
+    },
+    mbConfClass(model) {
+      var c = String(this.mbConfidence(model) || "").toLowerCase();
+      if (c === "proven" || c === "forming" || c === "tentative") return "conf-" + c;
+      return "";
+    },
+    mbPricingSource(model) {
+      if (!model || !model.pricing || !this.modelBench || !this.modelBench.pricingSources) return null;
+      return this.modelBench.pricingSources[model.pricing.sourceKey] || null;
     },
 
     // Lightbox

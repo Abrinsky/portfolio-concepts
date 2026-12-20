@@ -1,0 +1,392 @@
+{
+  "updatedAt": "2026-12-20",
+  "cadence": "Updated weekly from real-world engineering workflows",
+  "scaleAnchor": "10.0 = peak 2026 flagship (uncapped; future models can exceed 10.0)",
+  "stats": [
+    {
+      "key": "PRC",
+      "name": "Precision",
+      "rpg": "DEX",
+      "description": "Accuracy on targeted edits, strict diffs, syntax fidelity, and following exact constraints on the first pass."
+    },
+    {
+      "key": "ARC",
+      "name": "Architecture",
+      "rpg": "INT",
+      "description": "Multi-file design judgment, system decomposition, state modeling, and reasoning through complex edge cases."
+    },
+    {
+      "key": "VIG",
+      "name": "Vigilance",
+      "rpg": "WIS",
+      "description": "Bug hunting, security and contract review, spotting subtle regressions, and flagging shaky assumptions."
+    },
+    {
+      "key": "CRE",
+      "name": "Creativity",
+      "rpg": "CHA",
+      "description": "Visual polish, layout taste, naming clarity, and inventing clean UX or structural approaches without hand-holding."
+    },
+    {
+      "key": "SPD",
+      "name": "Speed",
+      "rpg": "AGI",
+      "description": "Wall-clock turnaround, responsiveness during tight feedback loops, and low time-to-first-useful-diff."
+    },
+    {
+      "key": "ECO",
+      "name": "Economy",
+      "rpg": "UPKEEP",
+      "description": "Quota efficiency and effective cost per completed engineering task relative to output quality."
+    },
+    {
+      "key": "GRT",
+      "name": "Grit",
+      "rpg": "CON",
+      "description": "Follow-through on multi-step tool loops, recovery after failing checks, and reliability without stalling."
+    }
+  ],
+  "pricingSources": {
+    "google": {
+      "label": "Google Gemini API Pricing",
+      "url": "https://ai.google.dev/gemini-api/docs/pricing"
+    },
+    "openai": {
+      "label": "OpenAI API Pricing",
+      "url": "https://openai.com/api/pricing/"
+    },
+    "xai": {
+      "label": "xAI Models & Pricing",
+      "url": "https://docs.x.ai/docs/models"
+    }
+  },
+  "models": [
+    {
+      "id": "gemini-4-neon-low",
+      "name": "gemini-4-neon",
+      "effort": "low",
+      "displayName": "gemini-4-neon (low)",
+      "provider": "Google",
+      "role": "Fast Scoped Coder",
+      "status": "Incumbent",
+      "n": 4,
+      "confidence": "Forming",
+      "stats": {
+        "PRC": 7.5,
+        "ARC": 6.0,
+        "VIG": null,
+        "CRE": null,
+        "SPD": 8.5,
+        "ECO": 7.5,
+        "GRT": 7.5
+      },
+      "pricing": {
+        "sourceKey": "google",
+        "tierNote": "Preview / codename tier; exact list rates are not pinned here. Check official Gemini API pricing for live rates and quota terms.",
+        "costProfile": "Included plan + modest quota burn"
+      },
+      "summary": "Quick execution tier for bounded tickets, small UI tweaks, and boilerplate wiring where deep planning would be overkill.",
+      "traits": [
+        "Fast iteration on tightly scoped edits and mechanical refactors",
+        "Low ceremony when acceptance criteria and target files are explicit",
+        "Solid baseline tool-loop completion for straightforward tasks"
+      ],
+      "quirks": [
+        "Thinner architectural foresight when asked to span multiple subsystems",
+        "Review and creative polish lanes remain untested at this effort level"
+      ],
+      "bestLanes": [
+        "Scoped UI & API bugfixes",
+        "Config updates, small refactors, and test scaffolding",
+        "Straightforward ticket execution after design is settled"
+      ],
+      "playbook": "Hand it exact file paths, concrete requirements, and a verification command. Escalate to medium or high effort as soon as a task requires cross-module design choices or ambiguous debugging."
+    },
+    {
+      "id": "gemini-4-neon-medium",
+      "name": "gemini-4-neon",
+      "effort": "medium",
+      "displayName": "gemini-4-neon (medium)",
+      "provider": "Google",
+      "role": "Daily Driver & Orchestrator",
+      "status": "Incumbent",
+      "n": 6,
+      "confidence": "Forming",
+      "stats": {
+        "PRC": 8.2,
+        "ARC": 8.5,
+        "VIG": 7.5,
+        "CRE": 8.5,
+        "SPD": 7.8,
+        "ECO": 6.5,
+        "GRT": 9.0
+      },
+      "pricing": {
+        "sourceKey": "google",
+        "tierNote": "Preview / codename tier; exact list rates are not pinned here. Check official Gemini API pricing for live rates and quota terms.",
+        "costProfile": "Included plan + moderate-to-high quota burn"
+      },
+      "summary": "Balanced workhorse for day-to-day feature delivery, multi-step orchestration, and end-to-end builds that blend structure with polish.",
+      "traits": [
+        "Consistent follow-through across long multi-step implementation runs",
+        "Strong balance of architectural clarity and clean visual taste",
+        "Handles delegation, checklist tracking, and verification loops smoothly"
+      ],
+      "quirks": [
+        "Heavier quota footprint than newer efficiency-focused challengers",
+        "Code-review skepticism trails dedicated adversarial auditor lanes"
+      ],
+      "bestLanes": [
+        "End-to-end feature delivery and multi-file refactors",
+        "Task coordination across implementation and review steps",
+        "UI layout craft paired with functional client-side logic"
+      ],
+      "playbook": "Use as the default build lead when a task needs both solid engineering judgment and presentable UI output. Pair with an independent review model before merging higher-risk changes."
+    },
+    {
+      "id": "gemini-4-neon-high",
+      "name": "gemini-4-neon",
+      "effort": "high",
+      "displayName": "gemini-4-neon (high)",
+      "provider": "Google",
+      "role": "Systems Architect",
+      "status": "Incumbent",
+      "n": 8,
+      "confidence": "Proven",
+      "stats": {
+        "PRC": 8.7,
+        "ARC": 9.3,
+        "VIG": 8.8,
+        "CRE": 8.7,
+        "SPD": 6.5,
+        "ECO": 5.0,
+        "GRT": 9.3
+      },
+      "pricing": {
+        "sourceKey": "google",
+        "tierNote": "Preview / codename tier at high reasoning effort; verify current billing and quota limits at the official Gemini API pricing page.",
+        "costProfile": "Included plan + high quota burn"
+      },
+      "summary": "Heavyweight reasoning tier for greenfield system design, complex multi-layer debugging, and high-stakes refactors.",
+      "traits": [
+        "Top-tier structural decomposition across tangled multi-module codebases",
+        "High grit on complex troubleshooting loops and tricky integration bugs",
+        "Strong creative direction without sacrificing technical discipline"
+      ],
+      "quirks": [
+        "Noticeably slower turnaround than medium-effort or lighter peers",
+        "Steepest quota burn in the bench, making it expensive for routine edits"
+      ],
+      "bestLanes": [
+        "Complex 3D/rendering architecture and simulation design",
+        "High-risk migrations and cross-layer state refactors",
+        "Deep root-cause analysis when lower tiers loop or miss context"
+      ],
+      "playbook": "Reserve high effort for hard architectural plans, stubborn bugs, and first-principles design specs. Once the contract is clear, hand execution off to a faster tier to protect quota."
+    },
+    {
+      "id": "gemini-helium-medium",
+      "name": "gemini-helium",
+      "effort": "medium",
+      "displayName": "gemini-helium (medium)",
+      "provider": "Google",
+      "role": "Rapid Builder",
+      "status": "Challenger",
+      "n": 1,
+      "confidence": "Tentative",
+      "stats": {
+        "PRC": 8.0,
+        "ARC": null,
+        "VIG": null,
+        "CRE": null,
+        "SPD": 9.0,
+        "ECO": 9.0,
+        "GRT": 8.5
+      },
+      "pricing": {
+        "sourceKey": "google",
+        "tierNote": "Early challenger trial; no exact list price recorded here. Check official Gemini API pricing for current availability and rates.",
+        "costProfile": "Included plan + light quota footprint"
+      },
+      "summary": "Early trial showing brisk execution and strong quota economy on focused build tasks. Needs more runs before unlocking a full level.",
+      "traits": [
+        "Very responsive turnaround during interactive coding sessions",
+        "Light quota footprint compared to heavier flagship tiers",
+        "Promising follow-through on an initial end-to-end trial"
+      ],
+      "quirks": [
+        "Only n = 1 run logged; architecture, review, and polish remain untested",
+        "Level intentionally hidden until n >= 3 runs confirm consistency"
+      ],
+      "bestLanes": [
+        "Fast scoped feature slices and quick prototypes",
+        "Repetitive implementation batches where quota efficiency matters"
+      ],
+      "playbook": "Keep collecting real tickets before promoting to default daily work. Test specifically on multi-file refactors and design-heavy tasks to populate the missing axes."
+    },
+    {
+      "id": "gemini-helium-high",
+      "name": "gemini-helium",
+      "effort": "high",
+      "displayName": "gemini-helium (high)",
+      "provider": "Google",
+      "role": "High-Efficiency All-Rounder",
+      "status": "Challenger",
+      "n": 4,
+      "confidence": "Forming",
+      "stats": {
+        "PRC": 8.4,
+        "ARC": 8.1,
+        "VIG": 8.6,
+        "CRE": 7.8,
+        "SPD": 9.1,
+        "ECO": 9.4,
+        "GRT": 8.7
+      },
+      "pricing": {
+        "sourceKey": "google",
+        "tierNote": "Active challenger trial; verify official API rates and plan allowances directly at Google Gemini API pricing.",
+        "costProfile": "Included plan + light quota footprint"
+      },
+      "summary": "Standout challenger pairing rapid turnaround and exceptional quota efficiency with balanced capability across all seven tracked axes.",
+      "traits": [
+        "Best speed-to-economy ratio currently logged on the bench",
+        "Strong vigilance and grit for a fast, lightweight-feeling model",
+        "Full 7-axis coverage with no glaring weak spots in forming trials"
+      ],
+      "quirks": [
+        "Trails heavyweight architect tiers on deepest system-design problems",
+        "Visual/creative polish sits solid rather than standout; still forming (n = 4)"
+      ],
+      "bestLanes": [
+        "Day-to-day feature builds and scoped UI & API bugfixes",
+        "High-volume multi-file refactors under tight quota budgets",
+        "Fast iterative debugging and verification loops"
+      ],
+      "playbook": "Use as the primary high-efficiency builder and escalate only the gnarliest architecture passes to heavier tiers. Continue tracking through n >= 8 to validate against incumbents."
+    },
+    {
+      "id": "gpt-6.3-astra-medium",
+      "name": "gpt-6.3-astra",
+      "effort": "medium",
+      "displayName": "gpt-6.3-astra (medium)",
+      "provider": "OpenAI",
+      "role": "Surgical Reviewer",
+      "status": "Specialist",
+      "n": 5,
+      "confidence": "Forming",
+      "stats": {
+        "PRC": null,
+        "ARC": null,
+        "VIG": 9.2,
+        "CRE": null,
+        "SPD": 8.8,
+        "ECO": 7.5,
+        "GRT": 9.0
+      },
+      "pricing": {
+        "sourceKey": "openai",
+        "tierNote": "Preview / codename tier; exact token rates are not pinned here. Check official OpenAI API pricing for current rates and plan limits.",
+        "costProfile": "Moderate token cost / balanced quota efficiency"
+      },
+      "summary": "Crisp, high-signal diff reviewer focused on spotting real bugs and edge cases quickly without bloating token spend.",
+      "traits": [
+        "High vigilance in targeted PR and patch reviews",
+        "Fast turnaround keeps review-fix loops tight",
+        "Sticks with verification details rather than hand-waving"
+      ],
+      "quirks": [
+        "Tracked primarily as a reviewer so far; build/design axes remain untested",
+        "Narrower lane than full-stack all-rounders"
+      ],
+      "bestLanes": [
+        "Cross-model PR review on medium-risk feature branches",
+        "Contract and edge-case verification after another model implements",
+        "Sanity checks on regression tests and error handling"
+      ],
+      "playbook": "Drop into review gates right after an implementation pass from a different model family. Ask for concrete failing scenarios, severity ranking, and minimal fix directions."
+    },
+    {
+      "id": "gpt-6.3-astra-high",
+      "name": "gpt-6.3-astra",
+      "effort": "high",
+      "displayName": "gpt-6.3-astra (high)",
+      "provider": "OpenAI",
+      "role": "Adversarial Auditor",
+      "status": "Specialist",
+      "n": 8,
+      "confidence": "Proven",
+      "stats": {
+        "PRC": 8.6,
+        "ARC": 9.1,
+        "VIG": 9.8,
+        "CRE": 6.0,
+        "SPD": 7.4,
+        "ECO": 6.0,
+        "GRT": 9.4
+      },
+      "pricing": {
+        "sourceKey": "openai",
+        "tierNote": "High-effort reasoning tier; verify live API rates and usage tiers directly on the official OpenAI API pricing page.",
+        "costProfile": "Higher quota burn / specialist audit budget"
+      },
+      "summary": "Benchmark leader for adversarial code auditing, invariant verification, and catching subtle correctness or security flaws.",
+      "traits": [
+        "Unmatched vigilance on subtle logic, concurrency, and boundary bugs",
+        "Strong architectural critique and disciplined verification mindset",
+        "Relentless grit when tracing hard-to-spot failure paths"
+      ],
+      "quirks": [
+        "Conservative aesthetic instincts; not the first pick for open-ended UI polish",
+        "Higher quota burn makes it overkill for routine copy or style tweaks"
+      ],
+      "bestLanes": [
+        "Pre-merge adversarial audits of complex or security-sensitive diffs",
+        "Architecture reviews before kicking off major refactors",
+        "Post-incident root-cause review and regression hunting"
+      ],
+      "playbook": "Use as the final cross-model safety gate for high-impact changes. Give it the full diff, spec, and permission to challenge assumptions rather than asking it to redesign visuals."
+    },
+    {
+      "id": "grok-4.7-high",
+      "name": "grok-4.7",
+      "effort": "high",
+      "displayName": "grok-4.7 (high)",
+      "provider": "xAI",
+      "role": "Fast Code Reviewer",
+      "status": "Specialist",
+      "n": 8,
+      "confidence": "Proven",
+      "stats": {
+        "PRC": 7.6,
+        "ARC": 8.0,
+        "VIG": 9.5,
+        "CRE": null,
+        "SPD": 8.8,
+        "ECO": 9.0,
+        "GRT": 8.8
+      },
+      "pricing": {
+        "sourceKey": "xai",
+        "tierNote": "Check official xAI Models & Pricing docs for current model tiers, context pricing, and API availability.",
+        "costProfile": "Low token cost / high quota efficiency"
+      },
+      "summary": "Proven high-speed, high-economy second-opinion reviewer that surfaces meaningful defects without slowing delivery down.",
+      "traits": [
+        "Sharp bug detection with strong speed-to-cost efficiency",
+        "Great independent perspective outside Google and OpenAI model families",
+        "Consistent, low-friction review throughput across repeated runs"
+      ],
+      "quirks": [
+        "Occasional false positives or looser patch precision on direct edits",
+        "Open-ended creative/UX lane remains untested"
+      ],
+      "bestLanes": [
+        "Fast cross-model PR review on routine and mid-size changes",
+        "First-pass defect sweep before escalating to heavier audits",
+        "Bulk code-quality and edge-case triage under tight cost budgets"
+      ],
+      "playbook": "Run early as a fast, inexpensive cross-model reviewer on most diffs. Triage findings pragmatically and apply fixes with a high-precision builder model."
+    }
+  ]
+}

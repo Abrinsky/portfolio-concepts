@@ -12,9 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=4" />
-  <script src="./js/sigil-toy.js?v=4"></script>
-  <script src="./js/app.js?v=4"></script>
+  <link rel="stylesheet" href="./css/styles.css?v=5" />
+  <script src="./js/sigil-toy.js?v=5"></script>
+  <script src="./js/model-bench.js?v=5"></script>
+  <script src="./js/app.js?v=5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body x-data="portfolioApp()" x-init="init()">
@@ -46,6 +47,7 @@
         <button type="button" :class="{ active: section === 'overview' }" @click="go('overview')">overview</button>
         <button type="button" :class="{ active: section === 'resume' }" @click="go('resume')">resume</button>
         <button type="button" :class="{ active: section === 'gadgets' }" @click="go('gadgets')">gadgets</button>
+        <button type="button" :class="{ active: section === 'models' }" @click="go('models')">model_bench</button>
         <button type="button" :class="{ active: section === 'lab' }" @click="go('lab')">maker_lab</button>
         <button type="button" :class="{ active: section === 'contact' }" @click="go('contact')">contact</button>
       </nav>
@@ -466,6 +468,226 @@
       </div>
     </section>
 
+    <!-- ==================== AI MODEL BENCH SECTION ==================== -->
+    <section class="section" x-show="section === 'models'" x-cloak>
+      <div class="mb-head">
+        <div>
+          <div class="eyebrow">model_bench/ · engineering workflow telemetry</div>
+          <h2 style="margin-bottom:0.45rem;">AI Model Bench</h2>
+          <p class="mb-lead">Structured scoreboard comparing coding and review models across seven engineering axes. Data lives in a single standalone JSON file and updates from real-world delivery workflows.</p>
+        </div>
+        <div class="mb-meta-stack" x-show="modelBench">
+          <span class="pill mb-updated-pill" x-text="'Last updated: ' + mbUpdatedLabel"></span>
+          <span class="mono dim" style="font-size:0.74rem;" x-text="modelBench ? modelBench.cadence : ''"></span>
+          <span class="mono mb-anchor-note" x-text="modelBench ? modelBench.scaleAnchor : ''"></span>
+        </div>
+      </div>
+
+      <div class="panel" x-show="!modelBench && !modelBenchError">
+        <p class="mono dim" style="margin:0;">Loading model bench data...</p>
+      </div>
+
+      <div class="panel" x-show="modelBenchError" x-cloak>
+        <p class="mono" style="margin:0; color:var(--warn);" x-text="modelBenchError"></p>
+      </div>
+
+      <template x-if="modelBench">
+        <div>
+          <!-- Summary Strip -->
+          <div class="mb-summary-grid">
+            <div class="stat-box">
+              <small>Models Tracked</small>
+              <strong x-text="mbSummary.total"></strong>
+            </div>
+            <div class="stat-box">
+              <small>Proven (n &gt;= 8)</small>
+              <strong style="color:var(--accent);" x-text="mbSummary.proven"></strong>
+            </div>
+            <div class="stat-box">
+              <small>Forming / Tentative</small>
+              <strong x-text="mbSummary.forming + ' / ' + mbSummary.tentative"></strong>
+            </div>
+            <div class="stat-box">
+              <small>Scale Ceiling</small>
+              <strong :style="mbSummary.hasUncapped ? 'color:var(--warn);' : ''" x-text="mbSummary.scaleMax.toFixed(1) + (mbSummary.hasUncapped ? ' (uncapped)' : ' anchor')"></strong>
+            </div>
+          </div>
+
+          <!-- Filters & Sort Toolbar -->
+          <div class="panel mb-controls">
+            <div class="mb-control-group">
+              <span class="mb-control-label">Provider</span>
+              <div class="mb-pill-row" role="group" aria-label="Filter by provider">
+                <template x-for="p in mbProviders" :key="p">
+                  <button type="button" class="pill clickable" :class="{ active: mbProvider === p }" @click="mbProvider = p" x-text="p"></button>
+                </template>
+              </div>
+            </div>
+
+            <div class="mb-control-group">
+              <span class="mb-control-label">Status</span>
+              <div class="mb-pill-row" role="group" aria-label="Filter by status">
+                <template x-for="st in mbStatuses" :key="st">
+                  <button type="button" class="pill clickable" :class="{ active: mbStatus === st }" @click="mbStatus = st" x-text="st"></button>
+                </template>
+              </div>
+            </div>
+
+            <div class="mb-control-group mb-sort-group">
+              <label class="mb-control-label" for="mb-sort-select">Sort By</label>
+              <select id="mb-sort-select" x-model="mbSort">
+                <option value="LVL">LVL (Uncapped)</option>
+                <option value="ECO">ECO (Economy)</option>
+                <option value="PRC">PRC (Precision)</option>
+                <option value="ARC">ARC (Architecture)</option>
+                <option value="VIG">VIG (Vigilance)</option>
+                <option value="SPD">SPD (Speed)</option>
+                <option value="n">n (Sample Count)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Desktop Scoreboard Table -->
+          <div class="panel mb-table-wrap mb-desktop-only">
+            <table class="mb-table">
+              <thead>
+                <tr>
+                  <th class="col-model">Model &amp; Role</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                  <th class="num">
+                    <button type="button" class="mb-th-btn" :class="{ active: mbSort === 'LVL' }" @click="mbSortBy('LVL')">LVL</button>
+                  </th>
+                  <th class="num">
+                    <button type="button" class="mb-th-btn" :class="{ active: mbSort === 'n' }" @click="mbSortBy('n')">n</button>
+                  </th>
+                  <template x-for="s in mbStats" :key="'th-' + s.key">
+                    <th class="num" :title="s.name + ' (' + s.rpg + '): ' + s.description">
+                      <template x-if="['ECO','PRC','ARC','VIG','SPD'].indexOf(s.key) >= 0">
+                        <button type="button" class="mb-th-btn" :class="{ active: mbSort === s.key }" @click="mbSortBy(s.key)" x-text="s.key"></button>
+                      </template>
+                      <template x-if="['ECO','PRC','ARC','VIG','SPD'].indexOf(s.key) < 0">
+                        <span x-text="s.key"></span>
+                      </template>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="m in mbFilteredModels" :key="m.id">
+                  <tr class="mb-row" tabindex="0" role="button" :aria-label="'Inspect ' + (m.displayName || m.name) + ' statblock'" @click="mbOpenModel(m)" @keydown.enter.prevent="mbOpenModel(m)" @keydown.space.prevent="mbOpenModel(m)">
+                    <td class="col-model">
+                      <div class="mb-model-title">
+                        <span class="mb-model-name" x-text="m.displayName || m.name"></span>
+                        <span class="mb-row-hint">View &rarr;</span>
+                      </div>
+                      <div class="mb-model-role" x-text="m.role"></div>
+                    </td>
+                    <td>
+                      <span class="pill mb-provider-pill" x-text="m.provider"></span>
+                    </td>
+                    <td>
+                      <span class="mb-badge" :class="mbStatusClass(m.status)" x-text="m.status"></span>
+                    </td>
+                    <td class="num">
+                      <span class="mb-lvl-chip" :class="{ 'is-tentative': mbLevel(m) === null }" :title="mbLevelTooltip(m)" x-text="mbLevelText(m)"></span>
+                    </td>
+                    <td class="num">
+                      <span class="mb-conf-wrap" :title="mbConfidence(m) + ' confidence (' + m.n + ' runs)'">
+                        <span class="mono" x-text="m.n"></span>
+                        <span class="mb-conf-dot" :class="mbConfClass(m)"></span>
+                      </span>
+                    </td>
+                    <template x-for="s in mbStats" :key="m.id + '-' + s.key">
+                      <td class="num">
+                        <span class="mb-score" :class="mbScoreClass(m.stats ? m.stats[s.key] : null)" x-text="mbFormatScore(m.stats ? m.stats[s.key] : null)"></span>
+                      </td>
+                    </template>
+                  </tr>
+                </template>
+                <tr x-show="mbFilteredModels.length === 0">
+                  <td colspan="12" class="mb-empty">No models match the active filters.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Scoreboard Cards -->
+          <div class="mb-card-list mb-mobile-only">
+            <template x-for="m in mbFilteredModels" :key="'card-' + m.id">
+              <button type="button" class="panel mb-card" @click="mbOpenModel(m)">
+                <div class="mb-card-top">
+                  <div>
+                    <div class="mb-model-name" x-text="m.displayName || m.name"></div>
+                    <div class="mb-model-role" x-text="m.role"></div>
+                  </div>
+                  <span class="mb-lvl-chip" :class="{ 'is-tentative': mbLevel(m) === null }" :title="mbLevelTooltip(m)" x-text="mbLevelText(m)"></span>
+                </div>
+                <div class="mb-card-badges">
+                  <span class="pill mb-provider-pill" x-text="m.provider"></span>
+                  <span class="mb-badge" :class="mbStatusClass(m.status)" x-text="m.status"></span>
+                  <span class="mb-badge" :class="mbConfClass(m)" x-text="'n=' + m.n + ' · ' + mbConfidence(m)"></span>
+                </div>
+                <div class="mb-card-stats">
+                  <template x-for="s in mbStats" :key="'cs-' + m.id + '-' + s.key">
+                    <div class="mb-mini-stat">
+                      <span class="mono dim" x-text="s.key"></span>
+                      <strong class="mb-score" :class="mbScoreClass(m.stats ? m.stats[s.key] : null)" x-text="mbFormatScore(m.stats ? m.stats[s.key] : null)"></strong>
+                    </div>
+                  </template>
+                </div>
+              </button>
+            </template>
+            <div class="panel mb-empty" x-show="mbFilteredModels.length === 0">
+              No models match the active filters.
+            </div>
+          </div>
+
+          <p class="mono dim mb-table-note">Click any model row to open its full statblock, 7-axis radar chart, comparison overlay, and official pricing link. Untested axes show <strong>--</strong> and are excluded from LVL averages.</p>
+
+          <!-- Stat Definitions & Pricing Sources -->
+          <div class="mb-foot-grid">
+            <div class="panel">
+              <div class="eyebrow" style="margin-bottom:0.45rem;">Stat Definitions &amp; RPG Parallels</div>
+              <div class="mb-stat-key-grid">
+                <template x-for="s in mbStats" :key="'def-' + s.key">
+                  <div class="mb-stat-key-item">
+                    <div class="mb-stat-key-head">
+                      <span class="mono" style="color:var(--accent); font-weight:600;" x-text="s.key"></span>
+                      <span class="mb-stat-key-name" x-text="s.name"></span>
+                      <span class="mb-rpg-tag" x-text="s.rpg"></span>
+                    </div>
+                    <p x-text="s.description"></p>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="eyebrow" style="margin-bottom:0.45rem;">Official Provider Pricing Sources</div>
+              <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:0.8rem;">Codename and preview tiers are tracked with plan and quota notes rather than pinned dollar rates. Check live published rates directly from each provider:</p>
+              <div class="mb-source-list">
+                <template x-for="src in mbPricingEntries" :key="src.key">
+                  <a class="mb-source-link" :href="src.url" target="_blank" rel="noopener noreferrer">
+                    <span x-text="src.label"></span>
+                    <span class="mono dim">&nearr;</span>
+                  </a>
+                </template>
+              </div>
+              <div class="mb-conf-legend">
+                <div class="eyebrow" style="margin:1rem 0 0.4rem;">Sample Confidence Tiers</div>
+                <div class="mb-conf-items">
+                  <span><span class="mb-conf-dot conf-proven"></span> <strong>Proven</strong> (n &gt;= 8)</span>
+                  <span><span class="mb-conf-dot conf-forming"></span> <strong>Forming</strong> (n = 3-7)</span>
+                  <span><span class="mb-conf-dot conf-tentative"></span> <strong>Tentative</strong> (n &lt; 3, LVL ?)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
     <!-- ==================== MAKER LAB SECTION ==================== -->
     <section class="section" x-show="section === 'lab'" x-cloak>
       <div class="eyebrow">maker_lab/</div>
@@ -614,6 +836,146 @@
             <span class="mono dim" style="font-size:0.74rem;" x-text="cmd.hint"></span>
           </button>
         </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Bench Statblock Modal -->
+  <div class="modal-bg mb-modal-bg no-print" x-show="mbModalOpen && mbSelected" x-cloak @click.self="mbCloseModel()">
+    <div class="mb-modal" role="dialog" aria-modal="true" :aria-label="(mbSelected ? (mbSelected.displayName || mbSelected.name) : '') + ' statblock'" x-show="mbSelected">
+      <div class="mb-modal-head">
+        <div>
+          <div class="mb-card-badges" style="margin-bottom:0.45rem;">
+            <span class="pill mb-provider-pill" x-text="mbSelected ? mbSelected.provider : ''"></span>
+            <span class="pill" x-text="mbSelected ? ('effort: ' + mbSelected.effort) : ''"></span>
+            <span class="mb-badge" :class="mbSelected ? mbStatusClass(mbSelected.status) : ''" x-text="mbSelected ? mbSelected.status : ''"></span>
+            <span class="mb-badge" :class="mbSelected ? mbConfClass(mbSelected) : ''" x-text="mbSelected ? ('n = ' + mbSelected.n + ' · ' + mbConfidence(mbSelected)) : ''"></span>
+          </div>
+          <h2 class="mb-modal-title" x-text="mbSelected ? (mbSelected.displayName || mbSelected.name) : ''"></h2>
+          <div class="mono" style="font-size:0.86rem; color:var(--accent);" x-text="mbSelected ? mbSelected.role : ''"></div>
+        </div>
+
+        <div class="mb-modal-head-right">
+          <div class="mb-modal-lvl" :class="{ 'is-tentative': mbSelected && mbLevel(mbSelected) === null }" :title="mbSelected ? mbLevelTooltip(mbSelected) : ''">
+            <small>Uncapped Level</small>
+            <strong x-text="mbSelected ? mbLevelText(mbSelected) : 'LVL ?'"></strong>
+            <span class="mono dim" x-text="mbSelected ? (mbTestedCount(mbSelected) + '/' + mbStats.length + ' axes') : ''"></span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm mb-close-btn" @click="mbCloseModel()" aria-label="Close statblock modal">Close (Esc)</button>
+        </div>
+      </div>
+
+      <p class="mb-modal-summary" x-text="mbSelected ? mbSelected.summary : ''"></p>
+
+      <div class="mb-modal-grid">
+        <!-- Left: 7-Axis Radar Chart + Compare Overlay -->
+        <div class="mb-subpanel">
+          <div class="mb-radar-head">
+            <div>
+              <div class="eyebrow" style="margin:0;">7-Axis Profile</div>
+              <span class="mono dim" style="font-size:0.72rem;" x-text="'Scale: 0 to ' + mbModalScaleMax.toFixed(1) + (mbModalScaleMax > 10 ? ' (10.0 ring dashed)' : ' anchor')"></span>
+            </div>
+            <div class="mb-compare-ctrl">
+              <label for="mb-compare-select" class="mono dim" style="font-size:0.7rem;">Compare</label>
+              <select id="mb-compare-select" x-model="mbCompareId">
+                <option value="">None</option>
+                <template x-for="opt in mbCompareOptions" :key="'cmp-' + opt.id">
+                  <option :value="opt.id" x-text="opt.displayName || opt.name"></option>
+                </template>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-radar-box" x-html="mbRadarSvg"></div>
+
+          <div class="mb-radar-legend">
+            <span class="mb-legend-item">
+              <span class="mb-swatch is-primary"></span>
+              <span x-text="mbSelected ? (mbSelected.displayName || mbSelected.name) : ''"></span>
+            </span>
+            <span class="mb-legend-item" x-show="mbCompare">
+              <span class="mb-swatch is-compare"></span>
+              <span x-text="mbCompare ? (mbCompare.displayName || mbCompare.name) : ''"></span>
+            </span>
+            <span class="mb-legend-item dim">
+              <span class="mb-swatch is-null"></span>
+              <span>Untested (--)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Stat Bars -->
+        <div class="mb-subpanel">
+          <div class="eyebrow" style="margin-bottom:0.65rem;">Stat Breakdown</div>
+          <div class="mb-bars">
+            <template x-for="s in mbStats" :key="'bar-' + s.key">
+              <div class="mb-bar-row" :title="s.description">
+                <div class="mb-bar-top">
+                  <div class="mb-bar-label">
+                    <span class="mono" style="color:var(--accent); font-weight:600;" x-text="s.key"></span>
+                    <span x-text="s.name"></span>
+                    <span class="mb-rpg-tag" x-text="s.rpg"></span>
+                  </div>
+                  <div class="mb-bar-vals mono">
+                    <span class="mb-score" :class="mbScoreClass(mbSelected && mbSelected.stats ? mbSelected.stats[s.key] : null)" x-text="mbFormatScore(mbSelected && mbSelected.stats ? mbSelected.stats[s.key] : null)"></span>
+                    <span class="dim" x-show="mbCompare" x-text="' / ' + mbFormatScore(mbCompare && mbCompare.stats ? mbCompare.stats[s.key] : null)"></span>
+                  </div>
+                </div>
+                <div class="mb-bar-track" :class="{ 'is-null': !(mbSelected && mbSelected.stats && typeof mbSelected.stats[s.key] === 'number') }">
+                  <div class="mb-bar-fill" :style="'width:' + mbBarPct(mbSelected && mbSelected.stats ? mbSelected.stats[s.key] : null, mbModalScaleMax) + '%'"></div>
+                  <div class="mb-bar-compare-mark" x-show="mbCompare && mbCompare.stats && typeof mbCompare.stats[s.key] === 'number'" :style="'left:' + mbBarPct(mbCompare && mbCompare.stats ? mbCompare.stats[s.key] : null, mbModalScaleMax) + '%'" :title="mbCompare ? ((mbCompare.displayName || mbCompare.name) + ': ' + mbFormatScore(mbCompare.stats[s.key])) : ''"></div>
+                  <div class="mb-bar-anchor" x-show="mbModalScaleMax > 10" :style="'left:' + mbAnchorPct(mbModalScaleMax) + '%'" title="10.0 peak 2026 anchor"></div>
+                </div>
+                <div class="mb-bar-desc" x-text="s.description"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cost & Efficiency Box + Best Lanes -->
+      <div class="mb-modal-grid mb-modal-grid-tight">
+        <div class="mb-subpanel mb-eco-box">
+          <div class="eyebrow" style="margin-bottom:0.35rem;">Cost &amp; Efficiency (ECO)</div>
+          <div class="mb-eco-profile" x-text="mbSelected && mbSelected.pricing ? mbSelected.pricing.costProfile : ''"></div>
+          <p class="mb-eco-note" x-text="mbSelected && mbSelected.pricing ? mbSelected.pricing.tierNote : ''"></p>
+          <a class="btn btn-secondary btn-sm" x-show="mbSelected && mbPricingSource(mbSelected)" :href="mbSelected && mbPricingSource(mbSelected) ? mbPricingSource(mbSelected).url : '#'" target="_blank" rel="noopener noreferrer" x-text="(mbSelected && mbPricingSource(mbSelected) ? mbPricingSource(mbSelected).label : 'Official Pricing') + ' ↗'"></a>
+        </div>
+
+        <div class="mb-subpanel">
+          <div class="eyebrow" style="margin-bottom:0.45rem;">Best Lanes</div>
+          <ul class="mb-list">
+            <template x-for="lane in (mbSelected ? mbSelected.bestLanes : [])" :key="lane">
+              <li x-text="lane"></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Traits & Quirks -->
+      <div class="mb-modal-grid mb-modal-grid-tight">
+        <div class="mb-subpanel">
+          <div class="eyebrow" style="margin-bottom:0.45rem;">Traits</div>
+          <ul class="mb-list mb-list-accent">
+            <template x-for="tr in (mbSelected ? mbSelected.traits : [])" :key="tr">
+              <li x-text="tr"></li>
+            </template>
+          </ul>
+        </div>
+        <div class="mb-subpanel">
+          <div class="eyebrow" style="margin-bottom:0.45rem;">Quirks &amp; Watchouts</div>
+          <ul class="mb-list mb-list-warn">
+            <template x-for="qk in (mbSelected ? mbSelected.quirks : [])" :key="qk">
+              <li x-text="qk"></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Pilot Playbook -->
+      <div class="mb-subpanel mb-playbook">
+        <div class="eyebrow" style="margin-bottom:0.3rem;">Pilot Playbook</div>
+        <p style="margin:0; font-size:0.9rem; color:var(--ink);" x-text="mbSelected ? mbSelected.playbook : ''"></p>
       </div>
     </div>
   </div>
