@@ -1,0 +1,374 @@
+/* Work, gallery, lightbox, and resume styles layered over Obsidian/Copper & Paper tokens. */
+
+.pill.sm {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--light);
+  background: var(--surface);
+  color: var(--body);
+  font: 500 13px/1.2 var(--sans);
+  transition: border-color 0.16s, color 0.16s, background 0.16s;
+}
+
+.chip:hover {
+  border-color: var(--orange);
+  color: var(--ink);
+}
+
+.chip.active {
+  border-color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 15%, var(--surface));
+  color: var(--orange);
+}
+
+.chip.static {
+  cursor: default;
+  font: 500 12px/1.2 var(--mono);
+  padding: 4px 10px;
+}
+
+.chip.static:hover {
+  border-color: var(--light);
+  color: var(--body);
+}
+
+.chip.static.active {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--light);
+  background: var(--track);
+  color: var(--body);
+  font: 600 11.5px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Work sections */
+.work-section {
+  padding: 40px 0;
+  border-top: 1px solid var(--light);
+}
+
+.work-section:first-of-type {
+  border-top: none;
+}
+
+.section-count {
+  color: var(--muted);
+}
+
+.section-lead {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15.5px;
+  max-width: 64ch;
+}
+
+.card-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 20px;
+}
+
+.work-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--light);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.card-tag {
+  color: var(--orange);
+  font-size: 11.5px;
+}
+
+.card-title-btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font: normal 28px/1.1 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.card-title-btn svg {
+  width: 18px;
+  margin-top: 5px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.card-title-btn:hover,
+.card-title-btn:hover svg {
+  color: var(--orange);
+}
+
+.card-subtitle {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.work-card p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--body);
+  flex: 1;
+}
+
+.feature .chip-row {
+  margin-top: 16px;
+}
+
+.feature.alt .chip.static {
+  background: var(--paper);
+}
+
+/* Maker galleries */
+.gallery-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 0 4px;
+}
+
+/* Video grid */
+.video-head {
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.video-grid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--light);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.video-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clip-link {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.clip-link:hover {
+  color: var(--orange);
+}
+
+.video-card video {
+  width: 100%;
+  border-radius: 8px;
+  background: #050608;
+  aspect-ratio: 16 / 9;
+}
+
+.video-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+
+/* Lightbox controls */
+.lightbox-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-right: 44px;
+}
+
+.lightbox-count {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lightbox-stage {
+  margin: 12px 0;
+  display: grid;
+  place-items: center;
+}
+
+.lightbox-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.lightbox-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Resume enhancements */
+.resume-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cv-headline {
+  font-size: 20px;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.cv-skills-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cv-filter-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.cv-skill-chips {
+  margin-top: 12px;
+}
+
+.cv-skills-print {
+  display: none;
+}
+
+.role-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.role-dates {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.role-loc {
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.role-summary {
+  margin-top: 6px !important;
+  font-size: 15.5px;
+}
+
+.role-tags {
+  margin-top: 12px;
+}
+
+#cv article.role-match {
+  border-top-color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 6%, transparent);
+  padding: 18px 16px;
+  border-radius: 10px;
+}
+
+.plain-cv {
+  white-space: pre-wrap;
+  font: 12.5px/1.45 var(--mono);
+  color: var(--body);
+  background: var(--paper);
+  padding: 16px;
+  border: 1px solid var(--light);
+  border-radius: 10px;
+  max-height: 55vh;
+  overflow: auto;
+}
+
+@media (max-width: 780px) {
+  .lightbox-hint {
+    display: none;
+  }
+}
+
+@media print {
+  .no-print,
+  .cv-skill-chips,
+  .cv-filter-status,
+  .role-tags,
+  .tag-pill {
+    display: none !important;
+  }
+  .cv-skills-print {
+    display: block;
+    margin-top: 6pt;
+    font-size: 8.5pt;
+  }
+  #cv article.role-match {
+    background: none;
+    padding: 6pt 0 0;
+    border-top-color: #aaa;
+  }
+  .cv-headline {
+    font-size: 11pt;
+    margin-bottom: 4pt;
+  }
+  .role-dates,
+  .role-loc {
+    font-size: 8pt;
+    color: black;
+  }
+}

@@ -38,6 +38,14 @@ window.SigilToy = (function () {
     return out.join(" ");
   }
 
+  function escapeAttr(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
   function generate(opts) {
     var rng = mulberry32(hashSeed(opts.seed));
     var sym = Math.max(3, Math.min(12, parseInt(opts.symmetry || 6, 10)));
@@ -108,7 +116,7 @@ window.SigilToy = (function () {
       parts.push('<polygon points="130,3 125,13 135,13" fill="' + stroke + '" />');
     }
 
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="220" height="220" role="img" aria-label="Procedural geometric array seed ' + String(opts.seed) + '">' + parts.join("") + "</svg>";
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="220" height="220" role="img" aria-label="Procedural geometric array seed ' + escapeAttr(opts.seed) + '">' + parts.join("") + "</svg>";
   }
 
   return { generate: generate };

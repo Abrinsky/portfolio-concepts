@@ -1,61 +1,17 @@
 "use strict";
 
-// Each rotation repeats the same seeded motif. Only numeric coordinates enter the SVG.
-function sigil(seed, fold) {
-  let state = 1;
-  for (const char of seed)
-    state = (Math.imul(state, 31) + char.codePointAt(0)) >>> 0;
-  function pick(n) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor((state / 4294967296) * n);
-  }
-  const ring = (r, extra = "") => `<circle r="${r}" ${extra}/>`;
-  const repeat = (n, shape) =>
-    Array.from(
-      { length: n },
-      (_, i) => `<g transform="rotate(${(360 * i) / n})">${shape}</g>`,
-    ).join("");
-  const star = (radius, turn = 0) =>
-    `<polygon transform="rotate(${turn})" points="${Array.from(
-      { length: fold },
-      (_, i) => {
-        const angle = (i * 2 * Math.PI) / fold;
-        return [radius * Math.sin(angle), -radius * Math.cos(angle)];
-      },
-    ).join(" ")}"/>`;
-  const inner = 45 + pick(30),
-    wide = 14 + pick(22),
-    tip = 126 + pick(24);
-  const marks = [
-    "M-8 0H8M0-8V8",
-    "M0-9 8 5H-8Z",
-    "M0-9 7 0 0 9 -7 0Z",
-    "M-6-6 6 6M-6 6 6-6",
-  ];
-  const motif = `<path d="M0 -${inner} L-${wide} -103 0 -${tip} ${wide} -103Z M0 -${inner}V-154"/>
-    <g transform="translate(0 -173)" fill="var(--paper)" stroke="var(--orange)">${ring(19)}${ring(15)}<path d="${marks[pick(4)]}" fill="none"/></g>
-    <circle cy="-103" r="${4 + pick(7)}" fill="var(--orange)" stroke="var(--paper)"/>
-    <g transform="rotate(${180 / fold})"><path d="M0 -124V-166M-6 -158H6"/><circle cy="-173" r="6" fill="var(--ink)"/></g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-222 -222 444 444" role="img" aria-label="${fold}-fold sigil">
-    <g stroke="var(--ink)" stroke-width="1.6" fill="none" stroke-linejoin="round">
-    ${ring(207)}${ring(201)}${ring(173)}${ring(150)}${ring(inner)}
-    <g stroke="var(--orange)">${repeat(fold * 12, '<path d="M0 -196v5"/>')}${star(149)}${star(149, 180 / fold)}</g>
-    ${repeat(fold, motif)}${star(inner)}${ring(31)}${ring(26)}
-    <g stroke="var(--orange)" stroke-width="3">${star(22, (pick(2) * 180) / fold)}${ring(6, 'fill="var(--orange)"')}</g></g></svg>`;
-}
-
-function dice(expression) {
+function rollDiceExpression(expression) {
   const input = expression.trim().toLowerCase();
-  if (!/^[+-]?(?:\d*d\d+|\d+)(?:\s*[+-]\s*(?:\d*d\d+|\d+))*$/.test(input))
+  if (!/^[+-]?(?:\d*d\d+|\d+)(?:\s*[+-]\s*(?:\d*d\d+|\d+))*$/.test(input)) {
     throw Error("Use dice and whole numbers separated by + or -.");
+  }
   const diceList = [];
   let modifier = 0;
-  for (const [term] of input
-    .replace(/\s/g, "")
-    .matchAll(/[+-]?(?:\d*d\d+|\d+)/g)) {
+  for (const [term] of input.replace(/\s/g, "").matchAll(/[+-]?(?:\d*d\d+|\d+)/g)) {
     if (!term.includes("d")) {
-      if (Math.abs(Number(term)) > 9999)
+      if (Math.abs(Number(term)) > 9999) {
         throw Error("Use modifiers from -9999 to 9999.");
+      }
       modifier += Number(term);
       continue;
     }
@@ -63,15 +19,19 @@ function dice(expression) {
       .replace(/^[+-]/, "")
       .split("d")
       .map((n) => (n ? Number(n) : 1));
-    if (count < 1 || count + diceList.length > 20 || sides < 2 || sides > 100)
+    if (count < 1 || count + diceList.length > 20 || sides < 2 || sides > 100) {
       throw Error("Use 1 to 20 dice with 2 to 100 sides each.");
-    for (let i = 0; i < count; i++)
+    }
+    for (let i = 0; i < count; i++) {
       diceList.push({ sides, sign: term.startsWith("-") ? -1 : 1 });
+    }
   }
-  if (!diceList.length) throw Error("Include at least one die, such as d20.");
-  // Convolve uniform distributions. A subtracted die has the same shape, shifted down.
-  let min = modifier,
-    probabilities = [1];
+  if (!diceList.length) {
+    throw Error("Include at least one die, such as d20.");
+  }
+  // Convolve uniform distributions; subtracted dice shift down with the same shape.
+  let min = modifier;
+  let probabilities = [1];
   const rolls = diceList.map(({ sign, sides }) => {
     min += sign === 1 ? 1 : -sides;
     const next = Array(probabilities.length + sides - 1).fill(0);
@@ -85,44 +45,101 @@ function dice(expression) {
   return { probabilities, min, total, rolls, modifier };
 }
 
-function initToys() {
-  function draw() {
-    $("#art").innerHTML = sigil($("#seed").value, Number($("#fold").value));
+function initSigilForge() {
+  const artEl = $("#art");
+  const stageEl = $("#sigil-stage");
+  const seedEl = $("#seed");
+  const foldEl = $("#fold");
+  const modeEl = $("#sigil-mode");
+  const ringEl = $("#sigil-ring");
+  const latticeEl = $("#sigil-lattice");
+  const nodesEl = $("#sigil-nodes");
+  const exportEl = $("#export");
+  const randomizeEl = $("#randomize");
+  const statusEl = $("#sigil-status");
+
+  if (!window.SigilToy || !artEl) {
+    if (artEl) artEl.textContent = "Sigil Forge generator script failed to load.";
+    return;
   }
-  $("#seed").oninput = $("#fold").onchange = draw;
-  $("#randomize").onclick = () => {
-    $("#seed").value = crypto.getRandomValues(new Uint32Array(1))[0];
+
+  function currentOptions() {
+    return {
+      seed: seedEl.value.trim() || "409",
+      symmetry: Number(foldEl.value),
+      mode: modeEl.value,
+      ringBand: ringEl.checked,
+      innerLattice: latticeEl.checked,
+      nodes: nodesEl.checked,
+    };
+  }
+
+  function draw() {
+    const opts = currentOptions();
+    stageEl.dataset.mode = opts.mode;
+    artEl.innerHTML = window.SigilToy.generate(opts);
+    statusEl.textContent = `Seed "${opts.seed}" | ${opts.symmetry}-fold array | FNV-1a + Mulberry32`;
+  }
+
+  [seedEl, foldEl, modeEl, ringEl, latticeEl, nodesEl].forEach((el) => {
+    el.addEventListener(el.type === "text" ? "input" : "change", draw);
+  });
+
+  randomizeEl.onclick = () => {
+    const symChoices = [3, 4, 5, 6, 8, 10];
+    seedEl.value = String(100 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9899));
+    foldEl.value = String(
+      symChoices[crypto.getRandomValues(new Uint32Array(1))[0] % symChoices.length],
+    );
     draw();
   };
-  $("#export").onclick = () => {
-    const palette = getComputedStyle(document.documentElement);
-    const xml = $("#art svg").outerHTML.replace(/var\((--\w+)\)/g, (_, key) =>
-      palette.getPropertyValue(key).trim(),
-    );
+
+  exportEl.onclick = () => {
+    const opts = currentOptions();
+    const svg = artEl.querySelector("svg");
+    if (!svg) return;
+    const palette = getComputedStyle(stageEl);
+    const accent = palette.getPropertyValue("--accent").trim() || "#df8b4f";
+    const accent2 = palette.getPropertyValue("--accent-2").trim() || "#7da4be";
+    const xml = svg.outerHTML
+      .replace(/var\(--accent,\s*[^)]+\)/g, accent)
+      .replace(/var\(--accent-2,\s*[^)]+\)/g, accent2);
+    const safeSlug = opts.seed.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "seed";
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml" }));
-    link.download = "sigil-" + $("#fold").value + "-fold.svg";
+    link.download = `array-${safeSlug}-${opts.symmetry}-fold.svg`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
+
   draw();
+}
+
+function initDiceSandbox() {
+  const form = $("#roll");
+  const input = $("#expression");
+  const errorEl = $("#error");
+  const resultEl = $("#result");
+  const distEl = $("#distribution");
 
   function roll(event) {
     event?.preventDefault();
-    $("#error").textContent = "";
+    errorEl.textContent = "";
     let sample;
     try {
-      sample = dice($("#expression").value);
+      sample = rollDiceExpression(input.value);
     } catch (error) {
-      $("#error").textContent = error.message;
-      $("#result").textContent = $("#distribution").textContent = "";
+      errorEl.textContent = error.message;
+      resultEl.textContent = "";
+      distEl.textContent = "";
       return;
     }
     const { probabilities, min, total, rolls, modifier } = sample;
     const pct = (p) => (p < 0.0001 ? "<0.01%" : (100 * p).toFixed(2) + "%");
-    $("#result").innerHTML =
-      `<strong>${total}</strong><span>Rolls: ${rolls.join(", ")}${modifier ? ` · Modifier: ${modifier}` : ""}</span>`;
-    // Group long ranges into legible bars while reporting the exact total separately.
+    resultEl.innerHTML = `<strong>${total}</strong><span>Rolls: ${rolls.join(", ")}${
+      modifier ? ` | Modifier: ${modifier > 0 ? "+" + modifier : modifier}` : ""
+    }</span>`;
+
     const step = Math.ceil(probabilities.length / 40);
     const bars = [];
     for (let i = 0; i < probabilities.length; i += step) {
@@ -134,13 +151,37 @@ function initToys() {
       });
     }
     const peak = Math.max(...bars.map((b) => b.p));
-    const showLabels =
-      bars.length <= 12 && bars.every((bar) => Math.abs(bar.start) < 1000);
-    $("#distribution").innerHTML =
-      `<figcaption>Chance of rolling ${total} · ${pct(probabilities[total - min])}</figcaption>
-      <div class="histogram">${bars.map(({ start, end, p }) => `<div title="${start}${start === end ? "" : " to " + end}: ${pct(p)}" style="height:${(100 * p) / peak}%" class="${total >= start && total <= end ? "hit" : ""}">${showLabels ? `<small>${start}</small>` : ""}</div>`).join("")}</div>
-      ${!showLabels ? `<div class="bounds"><span>${min}</span><span>${min + probabilities.length - 1}</span></div>` : ""}`;
+    const showLabels = bars.length <= 12 && bars.every((bar) => Math.abs(bar.start) < 1000);
+    distEl.innerHTML = `<figcaption>Chance of rolling ${total}: ${pct(probabilities[total - min])}</figcaption>
+      <div class="histogram">${bars
+        .map(
+          ({ start, end, p }) =>
+            `<div title="${start}${start === end ? "" : " to " + end}: ${pct(p)}" style="height:${
+              (100 * p) / peak
+            }%" class="${total >= start && total <= end ? "hit" : ""}">${
+              showLabels ? `<small>${start}</small>` : ""
+            }</div>`,
+        )
+        .join("")}</div>
+      ${
+        !showLabels
+          ? `<div class="bounds"><span>${min}</span><span>${min + probabilities.length - 1}</span></div>`
+          : ""
+      }`;
   }
-  $("#roll").onsubmit = roll;
+
+  all("[data-dice-preset]").forEach((btn) => {
+    btn.onclick = () => {
+      input.value = btn.dataset.dicePreset;
+      roll();
+    };
+  });
+
+  form.onsubmit = roll;
   roll();
+}
+
+function initToys() {
+  initSigilForge();
+  initDiceSandbox();
 }
