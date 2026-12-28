@@ -4,6 +4,15 @@ function isSigilHighlight(item) {
   return String(item?.title || "").toLowerCase().includes("sigil forge");
 }
 
+function adaptHighlightSummary(item) {
+  const summary = String(item?.summary || "");
+  if (!isSigilHighlight(item)) return summary;
+  return summary.replace(
+    /\s*Try the live mini-generator in the Gadgets tab\./i,
+    " Try the live generator in Lab > Sigil Forge.",
+  );
+}
+
 function renderChipList(items, cls = "chip static") {
   if (!Array.isArray(items) || !items.length) return "";
   return `<div class="chip-row">${items
@@ -34,7 +43,7 @@ function renderSystems(portfolio) {
         <div class="visual diagram">
           <svg viewBox="0 0 96 100" aria-hidden="true"><use href="#art-systems"/></svg>
         </div>
-        <div>
+        <div class="feature-copy">
           <span class="mono">${esc(featured.badge || "Role")} / ${esc(featured.dates)}</span>
           <h2>${esc(featured.org)}</h2>
           <p>${esc(featured.summary)}</p>
@@ -145,10 +154,10 @@ function renderGames(portfolio) {
         <div class="visual diagram">
           <svg viewBox="0 0 96 100" aria-hidden="true"><use href="#art-games"/></svg>
         </div>
-        <div>
+        <div class="feature-copy">
           <span class="mono">${esc(sigil.tag)}</span>
           <h2>${esc(sigil.title)}</h2>
-          <p>${esc(sigil.summary)}</p>
+          <p>${esc(adaptHighlightSummary(sigil))}</p>
           ${renderChipList(sigil.stack)}
           <button type="button" class="pill" id="open-sigil">Open Sigil Forge ${arrowIcon}</button>
         </div>
@@ -234,13 +243,13 @@ function renderMaker({ art = [], printing = [] }) {
   const hero = art[heroIndex];
 
   const heroHtml = hero
-    ? `<section class="feature" data-gallery="art" data-index="${heroIndex}" tabindex="0" role="button" aria-label="View ${esc(hero.label)}">
+    ? `<section class="feature" data-gallery="art" data-index="${heroIndex}">
         <div class="visual"><img src="${esc(resolveAsset(hero.src))}" alt="${esc(hero.label)}" /></div>
         <div>
           <span class="mono">Blender Art Workshop / ${art.length} renders &middot; ${printing.length} 3D prints</span>
           <h2>${esc(hero.label)}</h2>
           <p>Browse both the Blender Art Workshop and 3D Printing galleries directly below. Select any piece to open the lightbox.</p>
-          <button type="button" class="pill">View render ${arrowIcon}</button>
+          <button type="button" class="pill" data-gallery="art" data-index="${heroIndex}">View render ${arrowIcon}</button>
         </div>
       </section>`
     : "";
@@ -289,16 +298,6 @@ function renderMaker({ art = [], printing = [] }) {
     if (event.target.closest("[data-jump]")) return;
     openFromEvent(event.target);
   };
-
-  const heroEl = $(".feature[data-gallery]", $("#projects"));
-  if (heroEl) {
-    heroEl.onkeydown = (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openLightbox(art, heroIndex);
-      }
-    };
-  }
 }
 
 function renderProjects(tab, portfolio) {

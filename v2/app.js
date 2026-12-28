@@ -42,6 +42,8 @@ async function loadData() {
   });
 }
 
+let keepLabTabFocus = false;
+
 function wireLabTabKeys() {
   const tabs = all('.lab-tabstrip [role="tab"]');
   tabs.forEach((tab, idx) => {
@@ -54,7 +56,10 @@ function wireLabTabKeys() {
       if (target >= 0) {
         event.preventDefault();
         tabs[target].focus();
-        location.hash = tabs[target].hash;
+        if (location.hash !== tabs[target].hash) {
+          keepLabTabFocus = true;
+          location.hash = tabs[target].hash;
+        }
       }
     });
   });
@@ -106,6 +111,14 @@ loadData()
     route(portfolio);
     window.addEventListener("hashchange", () => {
       route(portfolio);
+      if (keepLabTabFocus) {
+        keepLabTabFocus = false;
+        const activeTab = $('.lab-tabstrip [role="tab"][aria-selected="true"]');
+        if (activeTab) {
+          activeTab.focus({ preventScroll: true });
+          return;
+        }
+      }
       $("main").focus({ preventScroll: true });
     });
   })
